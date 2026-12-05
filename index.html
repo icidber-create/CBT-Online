@@ -485,8 +485,11 @@
   <div class="modal-backdrop" id="modal-bulk-paste">
     <div class="modal-box">
       <div class="card-header"><h3>Bulk Paste Soal</h3><button class="btn btn-outline btn-sm" onclick="closeModal('modal-bulk-paste')">✕</button></div>
-      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">Format: Tulis soal di baris pertama, lalu baris berikutnya A, B, C, D (diawali huruf A., B., C., D. atau A), dipisahkan baris kosong antar soal.</p>
-      <div class="form-group"><textarea id="bulk-paste-textarea" rows="8" placeholder="Bagian tumbuhan yang berfungsi menyerap air adalah...&#10;A. Akar&#10;B. Batang&#10;C. Daun&#10;D. Bunga"></textarea></div>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+        <strong>Format Penulisan:</strong><br>
+        Tulis soal, lalu opsi A, B, C, D, dan akhiri dengan <code>Kunci Jawaban: A</code> di baris terakhir setiap soal. Pisahkan antar soal dengan baris kosong (Enter 2x).
+      </p>
+      <div class="form-group"><textarea id="bulk-paste-textarea" rows="8" placeholder="Bagian tumbuhan yang berfungsi menyerap air adalah...&#10;A. Akar&#10;B. Batang&#10;C. Daun&#10;D. Bunga&#10;Kunci Jawaban: A"></textarea></div>
       <div style="display: flex; justify-content: flex-end;"><button class="btn btn-primary" onclick="processBulkPasteQuestions()">Proses & Simpan Soal</button></div>
     </div>
   </div>
@@ -517,7 +520,7 @@
       };
     })();
 
-    const STORAGE_KEY = 'CBT_FIREBASE_DATA_LOCAL_PIN_V3';
+    const STORAGE_KEY = 'CBT_FIREBASE_DATA_LOCAL_PIN_V5';
 
     const defaultAppData = {
       settings: { schoolName: 'SDN 3 Sangia Wambulu', examTitle: 'Sumatif Akhir Semester', token: 'UJIAN', duration: 60, pin: '123456', showScoreToStudent: false, antiCheatEnabled: true },
@@ -899,7 +902,7 @@
           <p style="margin-bottom:8px;">${escapeHTML(q.text)}</p>
           ${q.image ? `<img src="${q.image}" class="thumb-preview" /><br>` : ''}
           <div style="font-size:0.82rem; color:var(--muted); margin-top:6px;">
-            Opsi: A. ${escapeHTML(q.options[0]||'')} | B. ${escapeHTML(q.options[1]||'')} | C. ${escapeHTML(q.options[2]||'')} | D. ${escapeHTML(q.options[3]||'')} (Kunci: ${['A','B','C','D'][q.answerIndex]})
+            Opsi: A. ${escapeHTML(q.options[0]||'')} | B. ${escapeHTML(q.options[1]||'')} | C. ${escapeHTML(q.options[2]||'')} | D. ${escapeHTML(q.options[3]||'')} <strong style="color:var(--primary);">[Kunci: ${['A','B','C','D'][q.answerIndex]}]</strong>
           </div>
         </div>
       `).join('');
@@ -983,7 +986,6 @@
       const subj = appData.classesData[classLevel].subjects.find(s => s.id === subjId);
 
       if (qId) {
-        // Edit existing
         const q = subj.questions.find(item => item.id === qId);
         if (q) {
           q.text = text;
@@ -992,7 +994,6 @@
           q.answerIndex = answerIndex;
         }
       } else {
-        // Add new
         subj.questions.push({
           id: 'q_' + Date.now(),
           text,
@@ -1018,7 +1019,7 @@
 
     function openBulkPasteModal() { openModal('modal-bulk-paste'); }
 
-    // PEMROSESAN BULK PASTE SOAL YANG LEBIH CERDAS (MENGABUNGKAN BARIS KELANJUTAN SOAL)
+    // PEMROSESAN BULK PASTE DENGAN FORMAT "Kunci Jawaban: A"
     function processBulkPasteQuestions() {
       const raw = document.getElementById('bulk-paste-textarea').value.trim();
       if (!raw) return alert('Kotak teks masih kosong!');
@@ -1032,57 +1033,44 @@
       blocks.forEach(block => {
         const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
         if (lines.length >= 2) {
-          let questionLines = [];
-          let options = [];
-          
-          // Deteksi baris mana yang merupakan opsi (diawali A., B., C., D. atau A)
-          lines.forEach(line => {
-            const cleanLine = line.replace(/^[AaBbCcDd][\.\)]\s*/, '').trim();
-            const isOptionMarker = /^[AaBbCcDd][\.\)]\s/.test(line) || (/^[AaBbCcDd]$/.test(line[0]) && line[1] === '.');
-            
-            if (isOptionMarker && options.length < 4) {
-              options.push(cleanLine);
-            } else {
-              if (options.length === 0) {
-                questionLines.push(line);
-              } else {
-                // Jika sudah mulai masuk opsi tapi ada teks lagi, masukkan sebagai opsi berikutnya atau sambung
-                options.push(cleanLine);
-              }
-            }
-          });
-
-          // Jika opsi belum lengkap 4, ambil dari sisa baris berurutan
-          let finalOptions = [];
-          let finalQuestionText = questionLines.join('\n');
-          
-          // Cari opsi secara manual dari seluruh lines jika pemisahan di atas kurang akurat
           let extractedOpts = [];
           let questionTextParts = [];
-          
+          let detectedAnswerIndex = 0; // Default A
+
           lines.forEach(l => {
-            if (/^[Aa][\.\)]\s/.test(l)) extractedOpts[0] = l.replace(/^[Aa][\.\)]\s*/, '');
-            else if (/^[Bb][\.\)]\s/.test(l)) extractedOpts[1] = l.replace(/^[Bb][\.\)]\s*/, '');
-            else if (/^[Cc][\.\)]\s*/.test(l)) extractedOpts[2] = l.replace(/^[Cc][\.\)]\s*/, '');
-            else if (/^[Dd][\.\)]\s*/.test(l)) extractedOpts[3] = l.replace(/^[Dd][\.\)]\s*/, '');
-            else {
-              if (extractedOpts.length === 0) questionTextParts.push(l);
-              else {
-                // Jika opsi sudah mulai terisi, baris ini mungkin kelanjutan opsi atau opsi tanpa huruf
+            // Mendeteksi format "Kunci Jawaban: A" atau "Kunci: A"
+            const keyMatch = l.match(/^(?:kunci\s*jawaban|kunci|jawaban)\s*[:=]?\s*([A-Da-d])/i);
+            if (keyMatch) {
+              const charAns = keyMatch[1].toUpperCase();
+              if (charAns === 'A') detectedAnswerIndex = 0;
+              else if (charAns === 'B') detectedAnswerIndex = 1;
+              else if (charAns === 'C') detectedAnswerIndex = 2;
+              else if (charAns === 'D') detectedAnswerIndex = 3;
+            } else if (/^[Aa][\.\)]\s/.test(l)) {
+              extractedOpts[0] = l.replace(/^[Aa][\.\)]\s*/, '');
+            } else if (/^[Bb][\.\)]\s/.test(l)) {
+              extractedOpts[1] = l.replace(/^[Bb][\.\)]\s*/, '');
+            } else if (/^[Cc][\.\)]\s*/.test(l)) {
+              extractedOpts[2] = l.replace(/^[Cc][\.\)]\s*/, '');
+            } else if (/^[Dd][\.\)]\s*/.test(l)) {
+              extractedOpts[3] = l.replace(/^[Dd][\.\)]\s*/, '');
+            } else {
+              if (extractedOpts.length === 0) {
+                questionTextParts.push(l);
+              } else {
                 extractedOpts.push(l);
               }
             }
           });
 
-          // Pastikan opsi tepat 4
           while(extractedOpts.length < 4) extractedOpts.push('Pilihan ' + (extractedOpts.length + 1));
-          
+
           subj.questions.push({
             id: 'q_' + Date.now() + Math.random(),
             text: questionTextParts.join('\n') || lines[0],
             image: '',
             options: extractedOpts.slice(0, 4),
-            answerIndex: 0 // Default kunci A, bisa diedit nanti
+            answerIndex: detectedAnswerIndex
           });
           addedCount++;
         }
@@ -1092,10 +1080,10 @@
       renderQuestionList();
       closeModal('modal-bulk-paste');
       document.getElementById('bulk-paste-textarea').value = '';
-      alert(`Berhasil menambahkan ${addedCount} soal massal! Anda dapat mengedit soal atau mengganti gambarnya kapan saja.`);
+      alert(`Berhasil menambahkan ${addedCount} soal massal dengan format "Kunci Jawaban" otomatis!`);
     }
 
-    // MANAJEMEN SISWA (SATUAN & MASSAL)
+    // MANAJEMEN SISWA
     function renderStudentList() {
       const classLevel = document.getElementById('admin-class-select').value;
       const cData = appData.classesData[classLevel];
