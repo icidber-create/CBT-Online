@@ -147,17 +147,17 @@
     </div>
   </header>
 
-  <!-- OVERLAY ALARM -->
+  <!-- OVERLAY ALARM SISWA -->
   <div id="cheat-overlay">
     <div class="cheat-box">
       <div style="font-size: 52px; margin-bottom: 8px;">🚨</div>
-      <h2 style="color: var(--danger); margin-bottom: 8px;">PERINGATAN PENGAWAS!</h2>
-      <p style="font-size: 0.95rem; margin-bottom: 12px;">Siswa terdeteksi keluar dari layar ujian / membuka tab lain!</p>
+      <h2 style="color: var(--danger); margin-bottom: 8px;">AKSES DIBLOKIR PENGAWAS!</h2>
+      <p style="font-size: 0.95rem; margin-bottom: 12px;">Anda terdeteksi keluar dari layar ujian / melakukan pelanggaran!</p>
       <div style="background: var(--danger-soft); color: var(--danger); padding: 10px; border-radius: 8px; font-weight: 700; margin-bottom: 16px;">
         Total Pelanggaran: <span id="cheat-count-display">1</span> kali
       </div>
-      <input type="password" id="unlock-pin-input" placeholder="Masukkan PIN Guru..." style="text-align:center; margin-bottom: 12px;" />
-      <button class="btn btn-danger" style="width: 100%;" onclick="unlockCheatAlarm()">Matikan Alarm & Lanjutkan</button>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 14px;">Harap lapor ke Pengawas/Guru untuk membuka kembali akses ujian Anda.</p>
+      <button class="btn btn-outline" style="width: 100%;" onclick="checkIfUnlockedByTeacher()">🔄 Cek Status / Masuk Kembali</button>
     </div>
   </div>
 
@@ -185,7 +185,7 @@
           </div>
           <div class="form-group">
             <label for="login-student-select">Pilih Nama Siswa</label>
-            <select id="login-student-select">
+            <select id="login-student-select" onchange="onStudentSelectChange()">
               <option value="">-- Pilih Nama Anda --</option>
             </select>
           </div>
@@ -212,7 +212,7 @@
           <ul style="padding-left: 20px; font-size: 0.92rem; color: var(--text); margin-bottom: 18px;">
             <li style="margin-bottom: 8px;">Soal & pilihan jawaban (A, B, C, D) diacak otomatis.</li>
             <li style="margin-bottom: 8px;">Progres pengerjaan dipantau secara langsung oleh pengawas.</li>
-            <li style="margin-bottom: 8px;">Dilarang berpindah tab atau keluar layar. Alarm peringatan akan berbunyi otomatis.</li>
+            <li style="margin-bottom: 8px;">Dilarang berpindah tab atau keluar layar. Akun akan terkunci otomatis jika melanggar.</li>
           </ul>
         </div>
       </div>
@@ -396,11 +396,12 @@
                   <th>Nama Siswa</th>
                   <th>Mata Pelajaran</th>
                   <th>Soal Terjawab</th>
-                  <th>Status Saat Ini</th>
+                  <th>Status / Pelanggaran</th>
+                  <th>Aksi Guru</th>
                 </tr>
               </thead>
               <tbody id="admin-live-tbody">
-                <tr><td colspan="4" style="text-align:center; color: var(--muted);">Belum ada siswa yang sedang aktif mengerjakan ujian.</td></tr>
+                <tr><td colspan="5" style="text-align:center; color: var(--muted);">Belum ada siswa yang sedang aktif mengerjakan ujian.</td></tr>
               </tbody>
             </table>
           </div>
@@ -490,6 +491,20 @@
     </div>
   </div>
 
+  <!-- MODAL PIN UNTUK BUKA BLOKIR SISWA -->
+  <div class="modal-backdrop" id="modal-unlock-student">
+    <div class="modal-box" style="max-width: 380px;">
+      <h3>🔓 Buka Blokir Siswa</h3>
+      <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;" id="unlock-modal-student-desc">Masukkan PIN Guru untuk membuka blokir siswa ini.</p>
+      <input type="hidden" id="unlock-target-session-key" />
+      <div class="form-group"><input type="password" id="admin-unlock-pin-input" placeholder="PIN Guru..." /></div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="btn btn-outline" onclick="closeModal('modal-unlock-student')">Batal</button>
+        <button class="btn btn-primary" onclick="confirmUnlockStudentByTeacher()">Buka Akses Siswa</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL SOAL (EDIT / TAMBAH) -->
   <div class="modal-backdrop" id="modal-question-editor">
     <div class="modal-box">
@@ -556,11 +571,13 @@
       let memoryFallback = {};
       return {
         get(key) { try { return window.localStorage.getItem(key); } catch (e) { return memoryFallback[key] || null; } },
-        set(key, val) { try { window.localStorage.setItem(key, val); } catch (e) { memoryFallback[key] = val; } }
+        set(key, val) { try { window.localStorage.setItem(key, val); } catch (e) { memoryFallback[key] = val; } },
+        remove(key) { try { window.localStorage.removeItem(key); } catch (e) { delete memoryFallback[key]; } }
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V10';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V11';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V11';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -585,12 +602,13 @@
 
     let cloudData = { classesData: {} };
     let examState = { active: false, classLevel: '5', studentName: '', subjectId: '', subjectName: '', questions: [], currentIndex: 0, userAnswers: {}, violations: 0, timerInterval: null, secondsRemaining: 3600, studentSessionKey: '' };
-    let alarmAudioCtx = null, alarmInterval = null, currentEditingImageBase64 = '';
+    let liveMonitorSnapshotData = {};
 
     function initApp() {
       refreshUIHeaders();
       setupCloudListener();
       setupAntiCheatListeners();
+      checkExistingSessionOnLoad();
     }
 
     function refreshUIHeaders() {
@@ -652,6 +670,89 @@
       }
       checkSelectedSubjectSchedule();
       subjSel.onchange = checkSelectedSubjectSchedule;
+    }
+
+    function onStudentSelectChange() {
+      // Cek apakah siswa ini punya sesi aktif tersimpan di localstorage
+      const studentName = document.getElementById('login-student-select').value;
+      const classLevel = document.getElementById('login-class-select').value;
+      if (!studentName) return;
+    }
+
+    function checkExistingSessionOnLoad() {
+      const savedSessionRaw = SafeStorage.get(SESSION_STORAGE_KEY);
+      if (!savedSessionRaw) return;
+      try {
+        const session = JSON.parse(savedSessionRaw);
+        if (session && session.studentSessionKey) {
+          // Verifikasi ke Firebase apakah sesi ini masih ada atau sudah selesai
+          db.ref(`live_monitoring/kelas_${session.classLevel}/${session.studentSessionKey}`).once('value', snapshot => {
+            const val = snapshot.val();
+            if (val) {
+              // Sesi masih aktif di server! Pulihkan state ujian
+              restoreActiveExamSession(session, val);
+            } else {
+              SafeStorage.remove(SESSION_STORAGE_KEY);
+            }
+          });
+        }
+      } catch (e) {
+        SafeStorage.remove(SESSION_STORAGE_KEY);
+      }
+    }
+
+    function restoreActiveExamSession(session, serverData) {
+      const cData = getSelectedClassData(session.classLevel);
+      const subjectObj = cData.subjects.find(s => s.id === session.subjectId);
+      if (!subjectObj) return;
+
+      examState = {
+        active: true,
+        classLevel: session.classLevel,
+        studentName: session.studentName,
+        subjectId: session.subjectId,
+        subjectName: session.subjectName,
+        questions: session.questions,
+        currentIndex: session.currentIndex || 0,
+        userAnswers: session.userAnswers || {},
+        violations: serverData.violations || session.violations || 0,
+        timerInterval: null,
+        secondsRemaining: session.secondsRemaining || 3600,
+        studentSessionKey: session.studentSessionKey
+      };
+
+      document.getElementById('exam-class-badge').textContent = `Kelas ${session.classLevel}`;
+      document.getElementById('exam-student-info').textContent = session.studentName;
+      document.getElementById('exam-subject-info').textContent = session.subjectName;
+      document.getElementById('exam-violation-badge').textContent = `Pelanggaran: ${examState.violations}`;
+      document.getElementById('q-total-num').textContent = examState.questions.length;
+
+      // Cek apakah terkunci karena pelanggaran
+      if (serverData.locked) {
+        document.getElementById('cheat-count-display').textContent = examState.violations;
+        document.getElementById('cheat-overlay').style.display = 'flex';
+      } else {
+        switchView('view-student-exam');
+        document.getElementById('header-actions').classList.add('hidden');
+        renderExamNavigation();
+        renderExamQuestion(examState.currentIndex);
+        startExamTimer();
+      }
+    }
+
+    function saveSessionLocal() {
+      SafeStorage.set(SESSION_STORAGE_KEY, JSON.stringify({
+        classLevel: examState.classLevel,
+        studentName: examState.studentName,
+        subjectId: examState.subjectId,
+        subjectName: examState.subjectName,
+        questions: examState.questions,
+        currentIndex: examState.currentIndex,
+        userAnswers: examState.userAnswers,
+        violations: examState.violations,
+        secondsRemaining: examState.secondsRemaining,
+        studentSessionKey: examState.studentSessionKey
+      }));
     }
 
     function checkSelectedSubjectSchedule() {
@@ -742,6 +843,8 @@
         studentSessionKey: 'siswa_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
       };
 
+      saveSessionLocal();
+
       document.getElementById('exam-class-badge').textContent = `Kelas ${classLevel}`;
       document.getElementById('exam-student-info').textContent = studentName;
       document.getElementById('exam-subject-info').textContent = subjectObj.name;
@@ -762,6 +865,7 @@
       examState.timerInterval = setInterval(() => {
         examState.secondsRemaining--;
         updateTimerDisplay();
+        saveSessionLocal();
         if (examState.secondsRemaining <= 0) { clearInterval(examState.timerInterval); finishStudentExam(); }
       }, 1000);
     }
@@ -789,6 +893,7 @@
           examState.userAnswers[index] = optIdx;
           renderExamQuestion(index);
           updateLiveProgressToFirebase();
+          saveSessionLocal();
         };
         div.innerHTML = `<div class="option-letter">${['A','B','C','D'][optIdx]}</div><div style="padding-top:3px;">${escapeHTML(opt.text)}</div>`;
         optContainer.appendChild(div);
@@ -798,6 +903,7 @@
       document.getElementById('btn-next-q').classList.toggle('hidden', index === examState.questions.length - 1);
       document.getElementById('btn-finish-exam').classList.toggle('hidden', index !== examState.questions.length - 1);
       renderExamNavigation();
+      saveSessionLocal();
     }
 
     function navigateQuestion(step) {
@@ -825,9 +931,11 @@
         studentName: examState.studentName, subjectName: examState.subjectName,
         answeredCount: answeredCount, totalQuestions: total,
         lastActive: new Date().toLocaleTimeString('id-ID'),
-        status: `Mengerjakan (${answeredCount}/${total} soal)`
+        status: `Mengerjakan (${answeredCount}/${total} soal)`,
+        violations: examState.violations,
+        locked: false
       };
-      db.ref(`live_monitoring/kelas_${examState.classLevel}/${examState.studentSessionKey}`).set(liveData);
+      db.ref(`live_monitoring/kelas_${examState.classLevel}/${examState.studentSessionKey}`).update(liveData);
     }
 
     function confirmFinishExam() {
@@ -839,7 +947,7 @@
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       clearInterval(examState.timerInterval);
       examState.active = false;
-      stopAlarmSound();
+      SafeStorage.remove(SESSION_STORAGE_KEY);
 
       let correctCount = 0;
       let detailedAnswers = [];
@@ -896,53 +1004,75 @@
       switchView('view-student-finish');
     }
 
-    function returnToLogin() { document.getElementById('login-token-input').value = ''; onLoginClassChange(); switchView('view-student-login'); }
+    function returnToLogin() { 
+      SafeStorage.remove(SESSION_STORAGE_KEY);
+      document.getElementById('login-token-input').value = ''; 
+      onLoginClassChange(); 
+      switchView('view-student-login'); 
+    }
 
-    // ANTI-CHEAT
+    // ANTI-CHEAT & LOCKED SESSION
     function setupAntiCheatListeners() {
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden && examState.active && appSettings.antiCheatEnabled) { triggerCheatAlarm(); updateViolationToLive(); }
+        if (document.hidden && examState.active && appSettings.antiCheatEnabled) { triggerCheatLock(); }
       });
       window.addEventListener('blur', () => {
-        if (examState.active && appSettings.antiCheatEnabled) { triggerCheatAlarm(); updateViolationToLive(); }
+        if (examState.active && appSettings.antiCheatEnabled) { triggerCheatLock(); }
       });
     }
 
-    function updateViolationToLive() {
+    function triggerCheatLock() {
       if (!examState.active) return;
-      db.ref(`live_monitoring/kelas_${examState.classLevel}/${examState.studentSessionKey}/status`).set(`⚠️ Pelanggaran (${examState.violations}x)`);
-    }
-
-    function triggerCheatAlarm() {
-      const overlay = document.getElementById('cheat-overlay');
-      if (overlay.style.display === 'flex') return;
       examState.violations++;
       document.getElementById('exam-violation-badge').textContent = `Pelanggaran: ${examState.violations}`;
       document.getElementById('cheat-count-display').textContent = examState.violations;
-      document.getElementById('unlock-pin-input').value = '';
-      overlay.style.display = 'flex';
-      startAlarmSound();
+      document.getElementById('cheat-overlay').style.display = 'flex';
+      saveSessionLocal();
+
+      // Update ke Firebase bahwa siswa ini terkunci (locked)
+      db.ref(`live_monitoring/kelas_${examState.classLevel}/${examState.studentSessionKey}`).update({
+        status: `⚠️ Terkunci (Pelanggaran ${examState.violations}x)`,
+        violations: examState.violations,
+        locked: true
+      });
     }
-    function startAlarmSound() {
-      try {
-        if (!alarmAudioCtx) alarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (alarmAudioCtx.state === 'suspended') alarmAudioCtx.resume();
-        clearInterval(alarmInterval);
-        const playBeep = () => {
-          const osc = alarmAudioCtx.createOscillator(), gain = alarmAudioCtx.createGain();
-          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(880, alarmAudioCtx.currentTime);
-          gain.gain.setValueAtTime(0.3, alarmAudioCtx.currentTime);
-          osc.connect(gain); gain.connect(alarmAudioCtx.destination);
-          osc.start(); osc.stop(alarmAudioCtx.currentTime + 0.35);
-        };
-        playBeep(); alarmInterval = setInterval(playBeep, 500);
-      } catch (e) {}
+
+    function checkIfUnlockedByTeacher() {
+      if (!examState.studentSessionKey) return;
+      db.ref(`live_monitoring/kelas_${examState.classLevel}/${examState.studentSessionKey}`).once('value', snapshot => {
+        const val = snapshot.val();
+        if (!val || !val.locked) {
+          // Guru sudah membuka kunci! Lanjutkan ujian
+          document.getElementById('cheat-overlay').style.display = 'none';
+          updateLiveProgressToFirebase();
+        } else {
+          alert('Akses masih dikunci oleh Pengawas. Silakan minta guru untuk membuka kunci.');
+        }
+      });
     }
-    function stopAlarmSound() { clearInterval(alarmInterval); }
-    function unlockCheatAlarm() {
-      if (document.getElementById('unlock-pin-input').value === appSettings.pin) {
-        stopAlarmSound(); document.getElementById('cheat-overlay').style.display = 'none'; updateLiveProgressToFirebase();
-      } else alert('PIN Guru Salah!');
+
+    // PANEL GURU: BUKA KUNCI JARAK JAUH
+    function promptUnlockStudent(sessionKey, studentName) {
+      document.getElementById('unlock-target-session-key').value = sessionKey;
+      document.getElementById('unlock-modal-student-desc').textContent = `Masukkan PIN Guru untuk membuka blokir siswa: ${studentName}`;
+      document.getElementById('admin-unlock-pin-input').value = '';
+      openModal('modal-unlock-student');
+    }
+
+    function confirmUnlockStudentByTeacher() {
+      const pin = document.getElementById('admin-unlock-pin-input').value;
+      if (pin !== appSettings.pin) return alert('PIN Guru Salah!');
+
+      const sessionKey = document.getElementById('unlock-target-session-key').value;
+      const classLevel = document.getElementById('admin-class-select').value;
+
+      db.ref(`live_monitoring/kelas_${classLevel}/${sessionKey}`).update({
+        locked: false,
+        status: 'Dilanjutkan (Dibuka Guru)'
+      }).then(() => {
+        closeModal('modal-unlock-student');
+        alert('Blokir siswa berhasil dibuka! Siswa dapat melanjutkan ujian.');
+      });
     }
 
     // MODE GURU
@@ -1040,7 +1170,6 @@
       }
     }
 
-    // FITUR DOWNLOAD SOAL DALAM BENTUK TEKS (.TXT)
     function downloadSubjectQuestionsTXT() {
       const classLevel = document.getElementById('admin-class-select').value;
       const cData = getSelectedClassData(classLevel);
@@ -1081,11 +1210,20 @@
       db.ref('live_monitoring/kelas_' + classLevel).on('value', (snapshot) => {
         const data = snapshot.val();
         const tbody = document.getElementById('admin-live-tbody');
-        if (!data) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--muted);">Belum ada siswa aktif.</td></tr>'; return; }
+        if (!data) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted);">Belum ada siswa aktif.</td></tr>'; return; }
         let html = '';
         Object.keys(data).forEach(key => {
           const s = data[key];
-          html += `<tr><td><strong>${escapeHTML(s.studentName)}</strong></td><td>${escapeHTML(s.subjectName)}</td><td><span class="badge badge-blue">${s.answeredCount} dari ${s.totalQuestions} Soal</span></td><td><span class="badge ${String(s.status).includes('Pelanggaran') ? 'badge-red' : 'badge-green'}">${escapeHTML(s.status)}</span></td></tr>`;
+          const isLocked = s.locked === true;
+          html += `<tr>
+            <td><strong>${escapeHTML(s.studentName)}</strong></td>
+            <td>${escapeHTML(s.subjectName)}</td>
+            <td><span class="badge badge-blue">${s.answeredCount} dari ${s.totalQuestions} Soal</span></td>
+            <td><span class="badge ${isLocked ? 'badge-red' : 'badge-green'}">${escapeHTML(s.status)}</span></td>
+            <td>
+              ${isLocked ? `<button class="btn btn-success btn-sm" onclick="promptUnlockStudent('${key}', '${escapeHTML(s.studentName)}')">🔓 Buka Kunci</button>` : `<span style="font-size:0.82rem; color:var(--muted);">Aman</span>`}
+            </td>
+          </tr>`;
         });
         tbody.innerHTML = html;
       });
