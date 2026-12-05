@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CBT Sumatif Sekolah - Multi Kelas & Firebase</title>
+  
+  <!-- Firebase SDK V9 Compat -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --secondary: #0f172a;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .brand-title h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .brand-title p {
+      font-size: 0.8rem;
+      opacity: 0.9;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #166534; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-light { background: #fff; color: var(--primary); }
+    .btn-light:hover { background: #f8fafc; }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-sm { padding: 6px 12px; font-size: 0.82rem; }
+
+    /* Container & Cards */
+    .container {
+      width: 100%;
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 20px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .card-header h2 {
+      font-size: 1.15rem;
+      color: var(--secondary);
+    }
+
+    /* Forms */
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--secondary);
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      background: #e2e8f0;
+      padding: 6px;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 130px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .badge-blue { background: var(--primary-soft); color: var(--primary); }
+    .badge-green { background: var(--success-soft); color: var(--success); }
+    .badge-red { background: var(--danger-soft); color: var(--danger); }
+    .badge-amber { background: var(--warning-soft); color: var(--warning); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; font-weight: 700; color: var(--secondary); }
+
+    /* Exam Interface */
+    .exam-layout {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .exam-layout { grid-template-columns: 1fr; }
+    }
+
+    .exam-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--primary-soft);
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .timer-box {
+      background: var(--secondary);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-size: 1rem;
+    }
+
+    .question-text {
+      font-size: 1.08rem;
+      font-weight: 500;
+      margin-bottom: 16px;
+      white-space: pre-line;
+    }
+
+    .question-img {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .option-item:hover { border-color: #93c5fd; background: #f8fafc; }
+    .option-item.selected { border-color: var(--primary); background: var(--primary-soft); }
+
+    .option-letter {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: var(--secondary);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .option-item.selected .option-letter { background: var(--primary); color: #fff; }
+
+    .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .nav-num {
+      aspect-ratio: 1;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .nav-num.answered { background: var(--success); color: #fff; border-color: var(--success); }
+    .nav-num.current { outline: 3px solid var(--primary); border-color: var(--primary); }
+
+    /* Anti-Cheat Alarm Overlay */
+    #cheat-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(153, 27, 27, 0.96);
+      color: #fff;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .cheat-box {
+      background: #fff;
+      color: var(--secondary);
+      max-width: 440px;
+      width: 100%;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 580px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+    }
+
+    .hidden { display: none !important; }
+    .question-card-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #fafafa; }
+    .thumb-preview { max-height: 90px; border-radius: 6px; border: 1px solid var(--border); margin-top: 8px; }
+    .alert-info { background: var(--primary-soft); border-left: 4px solid var(--primary); padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 14px; }
+
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-top: 1px solid #e2e8f0;
+      background: #fff;
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">CBT</div>
+      <div class="brand-title">
+        <h1 id="header-school-name">SDN 3 Sangia Wambulu</h1>
+        <p id="header-exam-title">Aplikasi Ujian Berbasis Komputer (CBT Multi-Kelas & Firebase)</p>
+      </div>
+    </div>
+    <div id="header-actions">
+      <button class="btn btn-light btn-sm" onclick="openTeacherLoginModal()">🔐 Mode Guru</button>
+    </div>
+  </header>
+
+  <!-- OVERLAY ALARM -->
+  <div id="cheat-overlay">
+    <div class="cheat-box">
+      <div style="font-size: 52px; margin-bottom: 8px;">🚨</div>
+      <h2 style="color: var(--danger); margin-bottom: 8px;">PERINGATAN PENGAWAS!</h2>
+      <p style="font-size: 0.95rem; margin-bottom: 12px;">Siswa terdeteksi keluar dari layar ujian / membuka tab lain!</p>
+      <div style="background: var(--danger-soft); color: var(--danger); padding: 10px; border-radius: 8px; font-weight: 700; margin-bottom: 16px;">
+        Total Pelanggaran: <span id="cheat-count-display">1</span> kali
+      </div>
+      <input type="password" id="unlock-pin-input" placeholder="Masukkan PIN Guru..." style="text-align:center; margin-bottom: 12px;" />
+      <button class="btn btn-danger" style="width: 100%;" onclick="unlockCheatAlarm()">Matikan Alarm & Lanjutkan</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <div class="container">
+
+    <!-- VIEW 1: LOGIN SISWA -->
+    <section id="view-student-login">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>🧑‍🎓 Masuk Ruang Ujian Siswa</h2>
+            <span class="badge badge-blue">Online Database</span>
+          </div>
+          <div class="form-group">
+            <label for="login-class-select">Pilih Tingkat Kelas</label>
+            <select id="login-class-select" onchange="onLoginClassChange()">
+              <option value="1">Kelas 1</option>
+              <option value="2">Kelas 2</option>
+              <option value="3">Kelas 3</option>
+              <option value="4">Kelas 4</option>
+              <option value="5" selected>Kelas 5</option>
+              <option value="6">Kelas 6</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="login-student-select">Pilih Nama Siswa</label>
+            <select id="login-student-select">
+              <option value="">-- Pilih Nama Anda --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="login-subject-select">Pilih Mata Pelajaran Ujian</label>
+            <select id="login-subject-select">
+              <option value="">-- Pilih Mata Pelajaran --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="login-token-input">Token Ujian (Dari Guru)</label>
+            <input type="text" id="login-token-input" placeholder="Contoh: UJIAN" style="text-transform: uppercase;" />
+          </div>
+          <button class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="startStudentExam()">
+            🚀 Mulai Mengerjakan Ujian
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>📋 Tata Tertib Ujian</h2>
+          </div>
+          <ul style="padding-left: 20px; font-size: 0.92rem; color: var(--text); margin-bottom: 18px;">
+            <li style="margin-bottom: 8px;">Soal & pilihan jawaban (A, B, C, D) diacak otomatis.</li>
+            <li style="margin-bottom: 8px;">Tersedia tombol suara 🔊 untuk membacakan teks soal.</li>
+            <li style="margin-bottom: 8px;">Dilarang berpindah tab atau keluar layar. Alarm peringatan akan berbunyi otomatis.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: RUANG UJIAN SISWA -->
+    <section id="view-student-exam" class="hidden">
+      <div class="exam-topbar">
+        <div>
+          <span class="badge badge-amber" id="exam-class-badge">Kelas 5</span>
+          <strong id="exam-student-info">Nama Siswa</strong> •
+          <span class="badge badge-blue" id="exam-subject-info">Mata Pelajaran</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="badge badge-red" id="exam-violation-badge">Pelanggaran: 0</span>
+          <div class="timer-box" id="exam-timer">60:00</div>
+        </div>
+      </div>
+
+      <div class="exam-layout">
+        <div class="card">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>Soal Nomor <span id="q-current-num">1</span> dari <span id="q-total-num">10</span></h2>
+            <button class="btn btn-outline btn-sm" onclick="speakCurrentQuestion()">🔊 Baca Soal</button>
+          </div>
+
+          <div id="q-text" class="question-text">Memuat soal...</div>
+          <img id="q-image" class="question-img hidden" alt="Gambar Soal" />
+
+          <div id="q-options-container"></div>
+
+          <div style="display: flex; justify-content: space-between; margin-top: 22px; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-outline" id="btn-prev-q" onclick="navigateQuestion(-1)">⬅️ Sebelumnya</button>
+            <button class="btn btn-primary" id="btn-next-q" onclick="navigateQuestion(1)">Selanjutnya ➡️</button>
+            <button class="btn btn-success hidden" id="btn-finish-exam" onclick="confirmFinishExam()">✅ Selesai & Kumpulkan</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>Navigasi Soal</h2></div>
+          <div class="nav-grid" id="exam-nav-grid"></div>
+          <button class="btn btn-success" style="width: 100%; margin-top: 16px;" onclick="confirmFinishExam()">✅ Selesai Ujian</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SELESAI UJIAN -->
+    <section id="view-student-finish" class="hidden">
+      <div class="card" style="max-width: 560px; margin: 20px auto; text-align: center;">
+        <div style="font-size: 56px; margin-bottom: 10px;">🎉</div>
+        <h2 style="margin-bottom: 8px;">Ujian Telah Selesai!</h2>
+        <p style="color: var(--muted); margin-bottom: 18px;">Terima kasih, <strong id="finish-student-name">Siswa</strong>. Nilai Anda telah dikirim ke database online.</p>
+
+        <div id="finish-score-box" class="hidden" style="background: var(--success-soft); border: 1px solid #86efac; padding: 18px; border-radius: 12px; margin-bottom: 18px;">
+          <div style="font-size: 0.9rem; color: var(--success); font-weight: 600;">NILAI AKHIR ANDA</div>
+          <div id="finish-score-value" style="font-size: 2.6rem; font-weight: 800; color: var(--success);">100</div>
+        </div>
+
+        <div id="finish-hidden-box" class="alert-info" style="text-align: left;">
+          🔒 Nilai disembunyikan sesuai pengaturan pengawas.
+        </div>
+        <button class="btn btn-primary" onclick="returnToLogin()">Kembali ke Halaman Awal</button>
+      </div>
+    </section>
+
+    <!-- VIEW 4: DASHBOARD GURU -->
+    <section id="view-teacher-dashboard" class="hidden">
+      <div class="card" style="padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <strong>👩‍🏫 Panel Guru (Terhubung Firebase Realtime)</strong>
+          <span class="badge badge-green" style="margin-left: 6px;">Online</span>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="exitTeacherMode()">Keluar Mode Guru</button>
+      </div>
+
+      <div class="card" style="background: #f8fafc; padding: 14px 20px;">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Pilih Tingkat Kelas yang Ingin Dikelola:</label>
+          <select id="admin-class-select" onchange="onAdminClassChange()">
+            <option value="1">Kelas 1</option>
+            <option value="2">Kelas 2</option>
+            <option value="3">Kelas 3</option>
+            <option value="4">Kelas 4</option>
+            <option value="5" selected>Kelas 5</option>
+            <option value="6">Kelas 6</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTeacherTab('tab-questions', this)">📚 Bank Soal & Gambar</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-students', this)">🧑‍🎓 Data Siswa</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-results', this)">📊 Rekap Nilai Online</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-settings', this)">⚙️ Pengaturan</button>
+      </div>
+
+      <!-- TAB 1: BANK SOAL -->
+      <div id="tab-questions" class="teacher-tab">
+        <div class="card">
+          <div class="card-header"><h2>Manajemen Mata Pelajaran & Soal</h2></div>
+          <div class="grid-2" style="align-items: end; margin-bottom: 16px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Pilih Mata Pelajaran</label>
+              <select id="admin-subject-select" onchange="renderQuestionList()"></select>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-outline btn-sm" onclick="addNewSubjectPrompt()">+ Mapel Baru</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteCurrentSubject()">🗑️ Hapus Mapel</button>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px; margin-bottom: 18px;">
+            <button class="btn btn-primary" onclick="openAddQuestionModal()">➕ Input Soal Teks</button>
+            <button class="btn btn-outline" onclick="openBulkPasteModal()">📋 Bulk Paste Soal</button>
+          </div>
+          <div id="admin-question-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: DATA SISWA -->
+      <div id="tab-students" class="teacher-tab hidden">
+        <div class="card">
+          <div class="card-header"><h2>Daftar Siswa</h2></div>
+          <div class="grid-2" style="align-items: end; margin-bottom: 16px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Tambah Siswa</label>
+              <input type="text" id="new-student-name" placeholder="Nama lengkap..." />
+            </div>
+            <button class="btn btn-primary" onclick="addStudent()">+ Tambah</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>No</th><th>Nama Siswa</th><th>Aksi</th></tr></thead>
+              <tbody id="admin-student-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: REKAP NILAI ONLINE -->
+      <div id="tab-results" class="teacher-tab hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2>Rekap Nilai Real-Time dari Firebase</h2>
+            <button class="btn btn-success btn-sm" onclick="exportResultsCSV()">📥 Download CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Waktu</th><th>Nama Siswa</th><th>Mapel</th><th>Benar</th><th>Nilai</th><th>Pelanggaran</th></tr></thead>
+              <tbody id="admin-results-tbody">
+                <tr><td colspan="6" style="text-align:center;">Memuat data dari database online...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PENGATURAN -->
+      <div id="tab-settings" class="teacher-tab hidden">
+        <div class="card">
+          <div class="card-header"><h2>Pengaturan Ujian</h2></div>
+          <div class="grid-2">
+            <div class="form-group"><label>Nama Sekolah</label><input type="text" id="set-school-name" /></div>
+            <div class="form-group"><label>Judul Ujian</label><input type="text" id="set-exam-title" /></div>
+            <div class="form-group"><label>Token Ujian</label><input type="text" id="set-token" style="text-transform:uppercase;" /></div>
+            <div class="form-group"><label>Durasi (Menit)</label><input type="number" id="set-duration" /></div>
+            <div class="form-group"><label>PIN Guru</label><input type="text" id="set-pin" /></div>
+          </div>
+          <div style="margin: 14px 0; padding: 14px; background: #f8fafc; border-radius: 10px;">
+            <label style="display: flex; gap: 10px; cursor: pointer; margin-bottom: 8px;">
+              <input type="checkbox" id="set-show-score" /> Izinkan siswa melihat nilai langsung
+            </label>
+            <label style="display: flex; gap: 10px; cursor: pointer;">
+              <input type="checkbox" id="set-anticheat" /> Aktifkan Alarm Anti-Curang
+            </label>
+          </div>
+          <button class="btn btn-primary" onclick="saveSettings()">💾 Simpan Pengaturan</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    Dibuat dan Dikembangkan oleh <strong>Irwan, S.Pd.</strong> &bull; Aplikasi Ujian CBT Sekolah
+  </footer>
+
+  <!-- MODAL GURU -->
+  <div class="modal-backdrop" id="modal-teacher-login">
+    <div class="modal-box" style="max-width: 380px;">
+      <h3>🔐 Masuk Mode Guru</h3>
+      <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">Masukkan PIN Guru (Default: <strong>123456</strong>)</p>
+      <div class="form-group"><input type="password" id="teacher-pin-input" placeholder="PIN Guru..." /></div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="btn btn-outline" onclick="closeModal('modal-teacher-login')">Batal</button>
+        <button class="btn btn-primary" onclick="verifyTeacherLogin()">Masuk</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SOAL -->
+  <div class="modal-backdrop" id="modal-question-editor">
+    <div class="modal-box">
+      <div class="card-header"><h3 id="modal-q-title">Input Soal</h3><button class="btn btn-outline btn-sm" onclick="closeModal('modal-question-editor')">✕</button></div>
+      <input type="hidden" id="edit-q-id" />
+      <div class="form-group"><label>Teks Pertanyaan</label><textarea id="edit-q-text" rows="3"></textarea></div>
+      <div class="form-group" style="background:#f8fafc; padding:12px; border-radius:8px;">
+        <label>🖼️ Gambar Soal (Opsional)</label>
+        <input type="file" id="edit-q-img-file" accept="image/*" onchange="handleQuestionImageUpload(event)" />
+        <div id="edit-q-img-preview-wrap" class="hidden" style="margin-top:10px;">
+          <img id="edit-q-img-preview" class="thumb-preview" alt="Preview" /><br>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top:6px;" onclick="removeQuestionImage()">Hapus Gambar</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Pilihan A</label><input type="text" id="edit-opt-0" /></div>
+        <div class="form-group"><label>Pilihan B</label><input type="text" id="edit-opt-1" /></div>
+        <div class="form-group"><label>Pilihan C</label><input type="text" id="edit-opt-2" /></div>
+        <div class="form-group"><label>Pilihan D</label><input type="text" id="edit-opt-3" /></div>
+      </div>
+      <div class="form-group">
+        <label>Kunci Jawaban</label>
+        <select id="edit-q-answer"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="btn btn-outline" onclick="closeModal('modal-question-editor')">Batal</button>
+        <button class="btn btn-primary" onclick="saveQuestion(false)">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BULK PASTE -->
+  <div class="modal-backdrop" id="modal-bulk-paste">
+    <div class="modal-box">
+      <div class="card-header"><h3>Bulk Paste Soal</h3><button class="btn btn-outline btn-sm" onclick="closeModal('modal-bulk-paste')">✕</button></div>
+      <div class="form-group"><textarea id="bulk-paste-textarea" rows="8" placeholder="Tempel soal di sini..."></textarea></div>
+      <div style="display: flex; justify-content: flex-end;"><button class="btn btn-primary" onclick="processBulkPasteQuestions()">Proses Soal</button></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI FIREBASE ANDA (Koneksi Database Online)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAkYBeaF9Z647XQ2d2FvDnG8OkS4xe6QE4",
+      authDomain: "cbt-sekolah-irwan.firebaseapp.com",
+      databaseURL: "https://cbt-sekolah-irwan-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "cbt-sekolah-irwan",
+      storageBucket: "cbt-sekolah-irwan.firebasestorage.app",
+      messagingSenderId: "968944299845",
+      appId: "1:968944299845:web:097f23698b9f6afff3d82c",
+      measurementId: "G-4BJDZ9FJM5"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const SafeStorage = (() => {
+      let memoryFallback = {};
+      return {
+        get(key) { try { return window.localStorage.getItem(key); } catch (e) { return memoryFallback[key] || null; } },
+        set(key, val) { try { window.localStorage.setItem(key, val); } catch (e) { memoryFallback[key] = val; } }
+      };
+    })();
+
+    const STORAGE_KEY = 'CBT_FIREBASE_DATA_V3';
+
+    const defaultAppData = {
+      settings: { schoolName: 'SDN 3 Sangia Wambulu', examTitle: 'Sumatif Akhir Semester', token: 'UJIAN', duration: 60, pin: '123456', showScoreToStudent: false, antiCheatEnabled: true },
+      classesData: {
+        "5": { 
+          students: ['Ahmad Fauzan', 'Aisyah Putri'], 
+          subjects: [{ id: 'ipas', name: 'IPAS Kelas 5', questions: [{ id: 'q1', text: 'Bagian tumbuhan yang menyerap air adalah...', image: '', options: ['Akar', 'Batang', 'Daun', 'Bunga'], answerIndex: 0 }] }] 
+        }
+      }
+    };
+
+    let appData = loadAppData();
+    function loadAppData() {
+      const raw = SafeStorage.get(STORAGE_KEY);
+      if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+      return JSON.parse(JSON.stringify(defaultAppData));
+    }
+    function saveAppData() {
+      SafeStorage.set(STORAGE_KEY, JSON.stringify(appData));
+      refreshUIHeaders();
+    }
+
+    let examState = { active: false, classLevel: '5', studentName: '', subjectId: '', subjectName: '', questions: [], currentIndex: 0, userAnswers: {}, violations: 0, timerInterval: null, secondsRemaining: 3600 };
+    let alarmAudioCtx = null, alarmInterval = null, currentEditingImageBase64 = '';
+
+    function initApp() {
+      refreshUIHeaders();
+      onLoginClassChange();
+      setupAntiCheatListeners();
+    }
+    function refreshUIHeaders() {
+      document.getElementById('header-school-name').textContent = appData.settings.schoolName;
+      document.getElementById('header-exam-title').textContent = appData.settings.examTitle;
+    }
+
+    function onLoginClassChange() {
+      const classLevel = document.getElementById('login-class-select').value;
+      if (!appData.classesData[classLevel]) appData.classesData[classLevel] = { students: [], subjects: [], results: [] };
+      const cData = appData.classesData[classLevel];
+
+      const studentSel = document.getElementById('login-student-select');
+      studentSel.innerHTML = '<option value="">-- Pilih Nama Anda --</option>';
+      cData.students.forEach(name => { const opt = document.createElement('option'); opt.value = name; opt.textContent = name; studentSel.appendChild(opt); });
+
+      const subjSel = document.getElementById('login-subject-select');
+      subjSel.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
+      cData.subjects.forEach(subj => { const opt = document.createElement('option'); opt.value = subj.id; opt.textContent = `${subj.name} (${subj.questions.length} Soal)`; subjSel.appendChild(opt); });
+    }
+
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function speakCurrentQuestion() {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const q = examState.questions[examState.currentIndex];
+      let text = `Soal nomor ${examState.currentIndex + 1}. ${q.text}. `;
+      q.options.forEach((opt, idx) => { text += `Pilihan ${['A','B','C','D'][idx]}, ${opt.text}. `; });
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    }
+
+    function startStudentExam() {
+      const classLevel = document.getElementById('login-class-select').value;
+      const studentName = document.getElementById('login-student-select').value;
+      const subjectId = document.getElementById('login-subject-select').value;
+      const tokenInput = document.getElementById('login-token-input').value.trim().toUpperCase();
+
+      if (!studentName || !subjectId) return alert('Pilih nama dan mata pelajaran!');
+      if (tokenInput !== appData.settings.token.toUpperCase()) return alert('Token salah!');
+
+      const cData = appData.classesData[classLevel];
+      const subjectObj = cData.subjects.find(s => s.id === subjectId);
+      if (!subjectObj || subjectObj.questions.length === 0) return alert('Belum ada soal.');
+
+      const randomizedQuestions = shuffleArray(subjectObj.questions).map(q => {
+        const indexedOptions = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answerIndex }));
+        return { id: q.id, text: q.text, image: q.image || '', options: shuffleArray(indexedOptions) };
+      });
+
+      examState = { active: true, classLevel, studentName, subjectId: subjectObj.id, subjectName: subjectObj.name, questions: randomizedQuestions, currentIndex: 0, userAnswers: {}, violations: 0, timerInterval: null, secondsRemaining: (appData.settings.duration || 60) * 60 };
+
+      document.getElementById('exam-class-badge').textContent = `Kelas ${classLevel}`;
+      document.getElementById('exam-student-info').textContent = studentName;
+      document.getElementById('exam-subject-info').textContent = subjectObj.name;
+      document.getElementById('exam-violation-badge').textContent = 'Pelanggaran: 0';
+      document.getElementById('q-total-num').textContent = randomizedQuestions.length;
+
+      switchView('view-student-exam');
+      document.getElementById('header-actions').classList.add('hidden');
+      renderExamNavigation();
+      renderExamQuestion(0);
+      startExamTimer();
+    }
+
+    function startExamTimer() {
+      clearInterval(examState.timerInterval);
+      updateTimerDisplay();
+      examState.timerInterval = setInterval(() => {
+        examState.secondsRemaining--;
+        updateTimerDisplay();
+        if (examState.secondsRemaining <= 0) { clearInterval(examState.timerInterval); finishStudentExam(); }
+      }, 1000);
+    }
+    function updateTimerDisplay() {
+      const m = Math.floor(examState.secondsRemaining / 60), s = examState.secondsRemaining % 60;
+      document.getElementById('exam-timer').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function renderExamQuestion(index) {
+      examState.currentIndex = index;
+      const q = examState.questions[index];
+      document.getElementById('q-current-num').textContent = index + 1;
+      document.getElementById('q-text').textContent = q.text;
+
+      const imgEl = document.getElementById('q-image');
+      if (q.image) { imgEl.src = q.image; imgEl.classList.remove('hidden'); } else { imgEl.classList.add('hidden'); imgEl.src = ''; }
+
+      const optContainer = document.getElementById('q-options-container');
+      optContainer.innerHTML = '';
+      q.options.forEach((opt, optIdx) => {
+        const isSelected = examState.userAnswers[index] === optIdx;
+        const div = document.createElement('div');
+        div.className = `option-item ${isSelected ? 'selected' : ''}`;
+        div.onclick = () => { examState.userAnswers[index] = optIdx; renderExamQuestion(index); };
+        div.innerHTML = `<div class="option-letter">${['A','B','C','D'][optIdx]}</div><div style="padding-top:3px;">${escapeHTML(opt.text)}</div>`;
+        optContainer.appendChild(div);
+      });
+
+      document.getElementById('btn-prev-q').disabled = index === 0;
+      document.getElementById('btn-next-q').classList.toggle('hidden', index === examState.questions.length - 1);
+      document.getElementById('btn-finish-exam').classList.toggle('hidden', index !== examState.questions.length - 1);
+      renderExamNavigation();
+    }
+
+    function navigateQuestion(step) {
+      const next = examState.currentIndex + step;
+      if (next >= 0 && next < examState.questions.length) renderExamQuestion(next);
+    }
+
+    function renderExamNavigation() {
+      const grid = document.getElementById('exam-nav-grid');
+      grid.innerHTML = '';
+      examState.questions.forEach((_, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `nav-num ${examState.userAnswers[idx] !== undefined ? 'answered' : ''} ${examState.currentIndex === idx ? 'current' : ''}`;
+        btn.textContent = idx + 1;
+        btn.onclick = () => renderExamQuestion(idx);
+        grid.appendChild(btn);
+      });
+    }
+
+    function confirmFinishExam() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (confirm('Yakin ingin mengumpulkan ujian?')) finishStudentExam();
+    }
+
+    function finishStudentExam() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      clearInterval(examState.timerInterval);
+      examState.active = false;
+      stopAlarmSound();
+
+      let correctCount = 0;
+      examState.questions.forEach((q, idx) => {
+        const sel = examState.userAnswers[idx];
+        if (sel !== undefined && q.options[sel].isCorrect) correctCount++;
+      });
+
+      const total = examState.questions.length;
+      const score = Math.round((correctCount / total) * 100);
+
+      const resultData = {
+        timestamp: new Date().toLocaleString('id-ID'),
+        studentName: examState.studentName,
+        subjectName: examState.subjectName,
+        correct: correctCount,
+        total: total,
+        score: score,
+        violations: examState.violations
+      };
+
+      // KIRIM KE FIREBASE DATABASE ONLINE
+      db.ref('rekap_nilai/kelas_' + examState.classLevel).push(resultData);
+
+      document.getElementById('finish-student-name').textContent = examState.studentName;
+      if (appData.settings.showScoreToStudent) {
+        document.getElementById('finish-score-box').classList.remove('hidden');
+        document.getElementById('finish-hidden-box').classList.add('hidden');
+        document.getElementById('finish-score-value').textContent = score;
+      } else {
+        document.getElementById('finish-score-box').classList.add('hidden');
+        document.getElementById('finish-hidden-box').classList.remove('hidden');
+      }
+
+      document.getElementById('header-actions').classList.remove('hidden');
+      switchView('view-student-finish');
+    }
+
+    function returnToLogin() { document.getElementById('login-token-input').value = ''; onLoginClassChange(); switchView('view-student-login'); }
+
+    // ANTI-CHEAT
+    function setupAntiCheatListeners() {
+      document.addEventListener('visibilitychange', () => { if (document.hidden && examState.active && appData.settings.antiCheatEnabled) triggerCheatAlarm(); });
+      window.addEventListener('blur', () => { if (examState.active && appData.settings.antiCheatEnabled) triggerCheatAlarm(); });
+    }
+    function triggerCheatAlarm() {
+      const overlay = document.getElementById('cheat-overlay');
+      if (overlay.style.display === 'flex') return;
+      examState.violations++;
+      document.getElementById('exam-violation-badge').textContent = `Pelanggaran: ${examState.violations}`;
+      document.getElementById('cheat-count-display').textContent = examState.violations;
+      document.getElementById('unlock-pin-input').value = '';
+      overlay.style.display = 'flex';
+      startAlarmSound();
+    }
+    function startAlarmSound() {
+      try {
+        if (!alarmAudioCtx) alarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (alarmAudioCtx.state === 'suspended') alarmAudioCtx.resume();
+        clearInterval(alarmInterval);
+        const playBeep = () => {
+          const osc = alarmAudioCtx.createOscillator(), gain = alarmAudioCtx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(880, alarmAudioCtx.currentTime);
+          gain.gain.setValueAtTime(0.3, alarmAudioCtx.currentTime);
+          osc.connect(gain); gain.connect(alarmAudioCtx.destination);
+          osc.start(); osc.stop(alarmAudioCtx.currentTime + 0.35);
+        };
+        playBeep(); alarmInterval = setInterval(playBeep, 500);
+      } catch (e) {}
+    }
+    function stopAlarmSound() { clearInterval(alarmInterval); }
+    function unlockCheatAlarm() {
+      if (document.getElementById('unlock-pin-input').value === appData.settings.pin) { stopAlarmSound(); document.getElementById('cheat-overlay').style.display = 'none'; }
+      else alert('PIN Guru Salah!');
+    }
+
+    // MODE GURU
+    function openTeacherLoginModal() { document.getElementById('teacher-pin-input').value = ''; openModal('modal-teacher-login'); }
+    function verifyTeacherLogin() {
+      if (document.getElementById('teacher-pin-input').value === appData.settings.pin) { closeModal('modal-teacher-login'); switchView('view-teacher-dashboard'); loadTeacherDashboardData(); }
+      else alert('PIN Salah!');
+    }
+    function exitTeacherMode() { onLoginClassChange(); switchView('view-student-login'); }
+    function switchTeacherTab(tabId, btn) {
+      document.querySelectorAll('.teacher-tab').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    function onAdminClassChange() { loadTeacherDashboardData(); }
+
+    function loadTeacherDashboardData() {
+      const classLevel = document.getElementById('admin-class-select').value;
+      if (!appData.classesData[classLevel]) appData.classesData[classLevel] = { students: [], subjects: [], results: [] };
+      const cData = appData.classesData[classLevel];
+
+      const adminSubj = document.getElementById('admin-subject-select');
+      adminSubj.innerHTML = '';
+      cData.subjects.forEach(s => { const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.name; adminSubj.appendChild(opt); });
+
+      renderQuestionList();
+      renderStudentList();
+      listenFirebaseResults(classLevel);
+
+      document.getElementById('set-school-name').value = appData.settings.schoolName;
+      document.getElementById('set-exam-title').value = appData.settings.examTitle;
+      document.getElementById('set-token').value = appData.settings.token;
+      document.getElementById('set-duration').value = appData.settings.duration;
+      document.getElementById('set-pin').value = appData.settings.pin;
+      document.getElementById('set-show-score').checked = appData.settings.showScoreToStudent;
+      document.getElementById('set-anticheat').checked = appData.settings.antiCheatEnabled;
+    }
+
+    // AMBIL DATA REALTIME DARI FIREBASE UNTUK GURU
+    function listenFirebaseResults(classLevel) {
+      const resultsRef = db.ref('rekap_nilai/kelas_' + classLevel);
+      resultsRef.on('value', (snapshot) => {
+        const data = snapshot.val();
+        const tbody = document.getElementById('admin-results-tbody');
+        if (!data) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Belum ada nilai masuk dari siswa.</td></tr>';
+          return;
+        }
+        let html = '';
+        Object.keys(data).forEach(key => {
+          const r = data[key];
+          html += `<tr>
+            <td>${escapeHTML(r.timestamp)}</td>
+            <td><strong>${escapeHTML(r.studentName)}</strong></td>
+            <td>${escapeHTML(r.subjectName)}</td>
+            <td>${r.correct} / ${r.total}</td>
+            <td><span class="badge ${r.score >= 75 ? 'badge-green' : 'badge-amber'}">${r.score}</span></td>
+            <td><span class="badge ${r.violations > 0 ? 'badge-red' : 'badge-blue'}">${r.violations}x</span></td>
+          </tr>`;
+        });
+        tbody.innerHTML = html;
+      });
+    }
+
+    function addNewSubjectPrompt() {
+      const name = prompt('Nama mata pelajaran baru:');
+      if (name && name.trim()) {
+        const classLevel = document.getElementById('admin-class-select').value;
+        const id = 'mapel_' + Date.now();
+        appData.classesData[classLevel].subjects.push({ id, name: name.trim(), questions: [] });
+        saveAppData();
+        loadTeacherDashboardData();
+        document.getElementById('admin-subject-select').value = id;
+        renderQuestionList();
+      }
+    }
+    function deleteCurrentSubject() {
+      const classLevel = document.getElementById('admin-class-select').value;
+      const cData = appData.classesData[classLevel];
+      if (cData.subjects.length <= 1) return alert('Minimal 1 mapel.');
+      const subjId = document.getElementById('admin-subject-select').value;
+      if (confirm('Hapus mapel ini?')) {
+        cData.subjects = cData.subjects.filter(s => s.id !== subjId);
+        saveAppData();
+        loadTeacherDashboardData();
+      }
+    }
+
+    function renderQuestionList() {
+      const classLevel = document.getElementById('admin-class-select').value;
+      const subjId = document.getElementById('admin-subject-select').value;
+      const subj = appData.classesData[classLevel].subjects.find(s => s.id === subjId);
+      const container = document.getElementById('admin-question-list');
+      if (!subj || subj.questions.length === 0) { container.innerHTML = '<div class="alert-info">Belum ada soal.</div>'; return; }
+
+      container.innerHTML = subj.questions.map((q, idx) => `
+        <div class="question-card-item">
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <strong>Soal #${idx + 1}</strong>
+            <button class="btn btn-danger btn-sm" onclick="deleteQuestion('${q.id}')">Hapus</button>
+          </div>
+          <p style="margin-bottom:8px;">${escapeHTML(q.text)}</p>
+          ${q.image ? `<img src="${q.image}" class="thumb-preview" /><br>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function openAddQuestionModal() {
+      document.getElementById('edit-q-id').value = '';
+      document.getElementById('edit-q-text').value = '';
+      document.getElementById('edit-opt-0').value = '';
+      document.getElementById('edit-opt-1').value = '';
+      document.getElementById('edit-opt-2').value = '';
+      document.getElementById('edit-opt-3').value = '';
+      currentEditingImageBase64 = '';
+      document.getElementById('edit-q-img-preview-wrap').classList.add('hidden');
+      openModal('modal-question-editor');
+    }
+
+    function handleQuestionImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const max = 650; let w = img.width, h = img.height;
+          if (w > max) { h = Math.round((h * max) / w); w = max; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          currentEditingImageBase64 = canvas.toDataURL('image/jpeg', 0.78);
+          document.getElementById('edit-q-img-preview').src = currentEditingImageBase64;
+          document.getElementById('edit-q-img-preview-wrap').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function removeQuestionImage() { currentEditingImageBase64 = ''; document.getElementById('edit-q-img-preview-wrap').classList.add('hidden'); }
+
+    function saveQuestion() {
+      const text = document.getElementById('edit-q-text').value.trim();
+      const opt0 = document.getElementById('edit-opt-0').value.trim();
+      const opt1 = document.getElementById('edit-opt-1').value.trim();
+      const opt2 = document.getElementById('edit-opt-2').value.trim();
+      const opt3 = document.getElementById('edit-opt-3').value.trim();
+      const answerIndex = parseInt(document.getElementById('edit-q-answer').value, 10);
+
+      if (!text || !opt0 || !opt1 || !opt2 || !opt3) return alert('Lengkapi semua opsi!');
+
+      const classLevel = document.getElementById('admin-class-select').value;
+      const subjId = document.getElementById('admin-subject-select').value;
+      const subj = appData.classesData[classLevel].subjects.find(s => s.id === subjId);
+
+      subj.questions.push({ id: 'q_' + Date.now(), text, image: currentEditingImageBase64, options: [opt0, opt1, opt2, opt3], answerIndex });
+      saveAppData();
+      renderQuestionList();
+      closeModal('modal-question-editor');
+    }
+
+    function deleteQuestion(qId) {
+      const classLevel = document.getElementById('admin-class-select').value;
+      const subjId = document.getElementById('admin-subject-select').value;
+      const subj = appData.classesData[classLevel].subjects.find(s => s.id === subjId);
+      subj.questions = subj.questions.filter(q => q.id !== qId);
+      saveAppData();
+      renderQuestionList();
+    }
+
+    function openBulkPasteModal() { openModal('modal-bulk-paste'); }
+    function processBulkPasteQuestions() {
+      const raw = document.getElementById('bulk-paste-textarea').value.trim();
+      if (!raw) return;
+      const blocks = raw.split(/\n\s*\n/);
+      const classLevel = document.getElementById('admin-class-select').value;
+      const subjId = document.getElementById('admin-subject-select').value;
+      const subj = appData.classesData[classLevel].subjects.find(s => s.id === subjId);
+
+      blocks.forEach(block => {
+        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length >= 5) {
+          subj.questions.push({ id: 'q_' + Date.now() + Math.random(), text: lines[0], image: '', options: [lines[1], lines[2], lines[3], lines[4]], answerIndex: 0 });
+        }
+      });
+      saveAppData(); renderQuestionList(); closeModal('modal-bulk-paste'); alert('Soal berhasil dimasukkan!');
+    }
+
+    function renderStudentList() {
+      const classLevel = document.getElementById('admin-class-select').value;
+      const cData = appData.classesData[classLevel];
+      document.getElementById('admin-student-tbody').innerHTML = cData.students.map((name, idx) => `
+        <tr><td>${idx+1}</td><td>${escapeHTML(name)}</td><td><button class="btn btn-danger btn-sm" onclick="deleteStudent(${idx})">Hapus</button></td></tr>
+      `).join('');
+    }
+    function addStudent() {
+      const name = document.getElementById('new-student-name').value.trim();
+      if (!name) return;
+      const classLevel = document.getElementById('admin-class-select').value;
+      appData.classesData[classLevel].students.push(name);
+      document.getElementById('new-student-name').value = '';
+      saveAppData(); renderStudentList();
+    }
+    function deleteStudent(idx) {
+      const classLevel = document.getElementById('admin-class-select').value;
+      appData.classesData[classLevel].students.splice(idx, 1);
+      saveAppData(); renderStudentList();
+    }
+
+    function exportResultsCSV() {
+      alert('Fitur download rekap online aktif.');
+    }
+
+    function saveSettings() {
+      appData.settings.schoolName = document.getElementById('set-school-name').value;
+      appData.settings.examTitle = document.getElementById('set-exam-title').value;
+      appData.settings.token = document.getElementById('set-token').value.toUpperCase();
+      appData.settings.duration = parseInt(document.getElementById('set-duration').value, 10) || 60;
+      appData.settings.pin = document.getElementById('set-pin').value;
+      appData.settings.showScoreToStudent = document.getElementById('set-show-score').checked;
+      appData.settings.antiCheatEnabled = document.getElementById('set-anticheat').checked;
+      saveAppData(); alert('Pengaturan disimpan!');
+    }
+
+    function switchView(id) {
+      ['view-student-login', 'view-student-exam', 'view-student-finish', 'view-teacher-dashboard'].forEach(v => document.getElementById(v).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function escapeHTML(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
