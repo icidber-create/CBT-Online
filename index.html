@@ -313,7 +313,10 @@
       <!-- TAB 1: BANK SOAL & JADWAL -->
       <div id="tab-questions" class="teacher-tab">
         <div class="card">
-          <div class="card-header"><h2>Manajemen Mata Pelajaran, Jadwal & Soal</h2></div>
+          <div class="card-header">
+            <h2>Manajemen Mata Pelajaran, Jadwal & Soal</h2>
+            <button class="btn btn-outline btn-sm" onclick="downloadSubjectQuestionsTXT()">📥 Download Soal (Teks .txt)</button>
+          </div>
           <div class="grid-2" style="align-items: end; margin-bottom: 16px;">
             <div class="form-group" style="margin-bottom: 0;">
               <label>Pilih Mata Pelajaran</label>
@@ -338,7 +341,10 @@
                 <input type="datetime-local" id="sched-end-input" />
               </div>
             </div>
-            <button class="btn btn-success btn-sm" onclick="saveSubjectSchedule()">Simpan Jadwal Mapel</button>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-success btn-sm" onclick="saveSubjectSchedule()">Simpan Jadwal Mapel</button>
+              <button class="btn btn-danger btn-sm" onclick="clearSubjectSchedule()">🗑️ Hapus Jadwal (Buka Bebas)</button>
+            </div>
           </div>
 
           <div style="display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;">
@@ -554,7 +560,7 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V8';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V10';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -1017,6 +1023,60 @@
       alert(`Jadwal untuk mapel "${subj.name}" berhasil disimpan!`);
     }
 
+    function clearSubjectSchedule() {
+      const classLevel = document.getElementById('admin-class-select').value;
+      const cData = getSelectedClassData(classLevel);
+      const subjId = document.getElementById('admin-subject-select').value;
+      const subj = cData.subjects.find(s => s.id === subjId);
+      if (!subj) return;
+
+      if (confirm(`Yakin ingin menghapus jadwal untuk mapel "${subj.name}"? Mapel akan bisa diakses bebas kapan saja.`)) {
+        subj.startTime = '';
+        subj.endTime = '';
+        document.getElementById('sched-start-input').value = '';
+        document.getElementById('sched-end-input').value = '';
+        saveCloudData();
+        alert('Jadwal berhasil dihapus. Mapel sekarang terbuka bebas.');
+      }
+    }
+
+    // FITUR DOWNLOAD SOAL DALAM BENTUK TEKS (.TXT)
+    function downloadSubjectQuestionsTXT() {
+      const classLevel = document.getElementById('admin-class-select').value;
+      const cData = getSelectedClassData(classLevel);
+      const subjId = document.getElementById('admin-subject-select').value;
+      const subj = cData.subjects.find(s => s.id === subjId);
+      if (!subj || !subj.questions || subj.questions.length === 0) {
+        return alert('Tidak ada soal pada mapel ini untuk di-download.');
+      }
+
+      let textContent = `SEKOLAH: ${appSettings.schoolName}\n`;
+      textContent += `MATA PELAJARAN: ${subj.name.toUpperCase()}\n`;
+      textContent += `KELAS: ${classLevel}\n`;
+      textContent += `TOTAL SOAL: ${subj.questions.length} BUTIR\n`;
+      textContent += `==================================================\n\n`;
+
+      subj.questions.forEach((q, idx) => {
+        textContent += `${idx + 1}. ${q.text}\n`;
+        q.options.forEach((opt, oIdx) => {
+          const letter = ['A', 'B', 'C', 'D'][oIdx];
+          textContent += `   ${letter}. ${opt}\n`;
+        });
+        const correctLetter = ['A', 'B', 'C', 'D'][q.answerIndex || 0];
+        textContent += `Kunci Jawaban: ${correctLetter}\n\n`;
+      });
+
+      const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Soal_${subj.name}_Kelas_${classLevel}.txt`.replace(/\s+/g, '_');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
     function listenFirebaseLiveMonitor(classLevel) {
       db.ref('live_monitoring/kelas_' + classLevel).on('value', (snapshot) => {
         const data = snapshot.val();
@@ -1366,7 +1426,6 @@
 
     function openBulkPasteModal() { openModal('modal-bulk-paste'); }
 
-    // PEMROSESAN BULK PASTE DENGAN FITUR APPEND (MENAMBAHKAN TANPA MENGHAPUS SOAL LAMA)
     function processBulkPasteQuestions() {
       const raw = document.getElementById('bulk-paste-textarea').value.trim();
       if (!raw) return alert('Kotak teks masih kosong!');
@@ -1432,7 +1491,6 @@
       alert(`Berhasil menambahkan ${addedCount} soal baru! Total soal sekarang: ${subj.questions.length} soal.`);
     }
 
-    // MANAJEMEN SISWA CLOUD
     function renderStudentList() {
       const classLevel = document.getElementById('admin-class-select').value;
       const cData = getSelectedClassData(classLevel);
