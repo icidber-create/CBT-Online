@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CBT Sumatif Sekolah - Live Monitoring & Firebase Cloud</title>
+  <title>CBT Sumatif Sekolah - Live Monitoring & Cloud Firebase</title>
   
   <!-- Firebase SDK V9 Compat -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -68,7 +68,7 @@
 
     .form-group { margin-bottom: 14px; }
     label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; color: var(--secondary); }
-    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    input[type="text"], input[type="password"], input[type="number"], input[type="datetime-local"], select, textarea {
       width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.95rem; color: var(--text); background: #fff;
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); }
@@ -194,6 +194,7 @@
             <select id="login-subject-select">
               <option value="">-- Pilih Mata Pelajaran --</option>
             </select>
+            <small id="login-schedule-info" style="color: var(--muted); display: block; margin-top: 4px;"></small>
           </div>
           <div class="form-group">
             <label for="login-token-input">Token Ujian (Dari Guru)</label>
@@ -302,27 +303,44 @@
       </div>
 
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchTeacherTab('tab-questions', this)">📚 Bank Soal</button>
+        <button class="tab-btn active" onclick="switchTeacherTab('tab-questions', this)">📚 Bank Soal & Jadwal</button>
         <button class="tab-btn" onclick="switchTeacherTab('tab-students', this)">🧑‍🎓 Data Siswa</button>
         <button class="tab-btn" onclick="switchTeacherTab('tab-live-monitor', this)" style="background: var(--primary-soft); color: var(--primary);">👀 Live Monitoring</button>
         <button class="tab-btn" onclick="switchTeacherTab('tab-results', this)">📊 Rekap Nilai & Export</button>
         <button class="tab-btn" onclick="switchTeacherTab('tab-settings', this)">⚙️ Pengaturan</button>
       </div>
 
-      <!-- TAB 1: BANK SOAL -->
+      <!-- TAB 1: BANK SOAL & JADWAL -->
       <div id="tab-questions" class="teacher-tab">
         <div class="card">
-          <div class="card-header"><h2>Manajemen Mata Pelajaran & Soal (Tersimpan di Cloud)</h2></div>
+          <div class="card-header"><h2>Manajemen Mata Pelajaran, Jadwal & Soal</h2></div>
           <div class="grid-2" style="align-items: end; margin-bottom: 16px;">
             <div class="form-group" style="margin-bottom: 0;">
               <label>Pilih Mata Pelajaran</label>
-              <select id="admin-subject-select" onchange="renderQuestionList()"></select>
+              <select id="admin-subject-select" onchange="onAdminSubjectChange()"></select>
             </div>
             <div style="display: flex; gap: 8px;">
               <button class="btn btn-outline btn-sm" onclick="addNewSubjectPrompt()">+ Mapel Baru</button>
               <button class="btn btn-danger btn-sm" onclick="deleteCurrentSubject()">🗑️ Hapus Mapel</button>
             </div>
           </div>
+
+          <!-- KOTAK PENGATURAN JADWAL MAPEL -->
+          <div class="card" style="background: #f8fafc; margin-bottom: 16px; padding: 16px;">
+            <h3 style="font-size: 0.95rem; margin-bottom: 10px; color: var(--secondary);">⏰ Pengaturan Jadwal Akses Mapel Ini</h3>
+            <div class="grid-2" style="margin-bottom: 10px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Mulai Dapat Diakses</label>
+                <input type="datetime-local" id="sched-start-input" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Berakhir / Ditutup</label>
+                <input type="datetime-local" id="sched-end-input" />
+              </div>
+            </div>
+            <button class="btn btn-success btn-sm" onclick="saveSubjectSchedule()">Simpan Jadwal Mapel</button>
+          </div>
+
           <div style="display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;">
             <button class="btn btn-primary" onclick="openAddQuestionModal()">➕ Input Soal Teks</button>
             <button class="btn btn-outline" onclick="openBulkPasteModal()">📋 Bulk Paste Soal</button>
@@ -383,16 +401,24 @@
         </div>
       </div>
 
-      <!-- TAB 4: REKAP NILAI & EXPORT -->
+      <!-- TAB 4: REKAP NILAI & EXPORT (DENGAN FILTER MAPEL & TOMBOL HAPUS) -->
       <div id="tab-results" class="teacher-tab hidden">
         <div class="card">
           <div class="card-header">
-            <h2>Rekap Nilai & Download Laporan</h2>
+            <h2>Rekap Nilai & Download Laporan Per Mapel</h2>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button class="btn btn-success btn-sm" onclick="exportExcelResults()">📥 Download Excel (.xlsx)</button>
+              <button class="btn btn-success btn-sm" onclick="exportExcelResults()">📥 Download Excel Per Mapel (.xlsx)</button>
             </div>
           </div>
-          <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">Klik tombol **📄 Download PDF** pada baris siswa untuk mengunduh rincian lembar jawaban lengkap siswa tersebut.</p>
+
+          <div class="form-group" style="max-width: 350px; margin-bottom: 18px;">
+            <label>Filter Berdasarkan Mata Pelajaran:</label>
+            <select id="admin-results-filter-subject" onchange="renderTeacherResultsTable()">
+              <option value="ALL">-- Tampilkan Semua Mapel --</option>
+            </select>
+          </div>
+
+          <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">Klik tombol **📄 Download PDF** untuk rincian lembar jawaban, atau **🗑️ Hapus** untuk menghapus data nilai siswa tersebut.</p>
           <div class="table-wrap">
             <table>
               <thead>
@@ -404,7 +430,7 @@
                   <th>Salah</th>
                   <th>Nilai</th>
                   <th>Pelanggaran</th>
-                  <th>Aksi PDF</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody id="admin-results-tbody">
@@ -528,7 +554,7 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V6';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V7';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -551,7 +577,6 @@
       refreshUIHeaders();
     }
 
-    // VARIABEL GLOBAL CLOUD DATA
     let cloudData = { classesData: {} };
     let examState = { active: false, classLevel: '5', studentName: '', subjectId: '', subjectName: '', questions: [], currentIndex: 0, userAnswers: {}, violations: 0, timerInterval: null, secondsRemaining: 3600, studentSessionKey: '' };
     let alarmAudioCtx = null, alarmInterval = null, currentEditingImageBase64 = '';
@@ -567,19 +592,17 @@
       document.getElementById('header-exam-title').textContent = appSettings.examTitle;
     }
 
-    // SINKRONISASI CLOUD FIREBASE UNTUK BANK SOAL & SISWA
     function setupCloudListener() {
       db.ref('cloud_database').on('value', (snapshot) => {
         const data = snapshot.val();
         if (data) {
           cloudData = data;
         } else {
-          // Inisialisasi default jika database kosong
           cloudData = {
             classesData: {
               "5": { 
                 students: ['Ahmad Fauzan', 'Aisyah Putri'], 
-                subjects: [{ id: 'ipas', name: 'IPAS Kelas 5', questions: [{ id: 'q1', text: 'Bagian tumbuhan yang menyerap air adalah...', image: '', options: ['Akar', 'Batang', 'Daun', 'Bunga'], answerIndex: 0 }] }] 
+                subjects: [{ id: 'ipas', name: 'IPAS Kelas 5', startTime: '', endTime: '', questions: [{ id: 'q1', text: 'Bagian tumbuhan yang menyerap air adalah...', image: '', options: ['Akar', 'Batang', 'Daun', 'Bunga'], answerIndex: 0 }] }] 
               }
             }
           };
@@ -598,7 +621,7 @@
 
     function getSelectedClassData(classLevel) {
       if (!cloudData.classesData[classLevel]) {
-        cloudData.classesData[classLevel] = { students: [], subjects: [], results: [] };
+        cloudData.classesData[classLevel] = { students: [], subjects: [], results: {} };
       }
       return cloudData.classesData[classLevel];
     }
@@ -614,7 +637,37 @@
       const subjSel = document.getElementById('login-subject-select');
       subjSel.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
       if (cData.subjects) {
-        cData.subjects.forEach(subj => { const opt = document.createElement('option'); opt.value = subj.id; opt.textContent = `${subj.name} (${subj.questions ? subj.questions.length : 0} Soal)`; subjSel.appendChild(opt); });
+        cData.subjects.forEach(subj => { 
+          const opt = document.createElement('option'); 
+          opt.value = subj.id; 
+          opt.textContent = `${subj.name} (${subj.questions ? subj.questions.length : 0} Soal)`; 
+          subjSel.appendChild(opt); 
+        });
+      }
+      checkSelectedSubjectSchedule();
+      subjSel.onchange = checkSelectedSubjectSchedule;
+    }
+
+    function checkSelectedSubjectSchedule() {
+      const classLevel = document.getElementById('login-class-select').value;
+      const cData = getSelectedClassData(classLevel);
+      const subjectId = document.getElementById('login-subject-select').value;
+      const infoEl = document.getElementById('login-schedule-info');
+
+      if (!subjectId || !cData.subjects) {
+        infoEl.textContent = '';
+        return;
+      }
+      const subj = cData.subjects.find(s => s.id === subjectId);
+      if (!subj) { infoEl.textContent = ''; return; }
+
+      if (subj.startTime || subj.endTime) {
+        let text = '🕒 Jadwal: ';
+        if (subj.startTime) text += `Mulai: ${new Date(subj.startTime).toLocaleString('id-ID')} `;
+        if (subj.endTime) text += `| Ditutup: ${new Date(subj.endTime).toLocaleString('id-ID')}`;
+        infoEl.textContent = text;
+      } else {
+        infoEl.textContent = '🕒 Jadwal: Dibuka kapan saja (Tanpa Batas Waktu)';
       }
     }
 
@@ -648,6 +701,21 @@
       const cData = getSelectedClassData(classLevel);
       const subjectObj = cData.subjects.find(s => s.id === subjectId);
       if (!subjectObj || !subjectObj.questions || subjectObj.questions.length === 0) return alert('Belum ada soal pada mapel ini.');
+
+      // Validasi Jadwal Ujian
+      const now = new Date().getTime();
+      if (subjectObj.startTime) {
+        const startMs = new Date(subjectObj.startTime).getTime();
+        if (now < startMs) {
+          return alert(`Ujian belum dibuka! Jadwal dimulai pada: ${new Date(subjectObj.startTime).toLocaleString('id-ID')}`);
+        }
+      }
+      if (subjectObj.endTime) {
+        const endMs = new Date(subjectObj.endTime).getTime();
+        if (now > endMs) {
+          return alert(`Ujian sudah ditutup! Batas waktu berakhir pada: ${new Date(subjectObj.endTime).toLocaleString('id-ID')}`);
+        }
+      }
 
       const randomizedQuestions = shuffleArray(subjectObj.questions).map(q => {
         const indexedOptions = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answerIndex }));
@@ -796,6 +864,7 @@
         timestamp: new Date().toLocaleString('id-ID'),
         studentName: examState.studentName, 
         subjectName: examState.subjectName,
+        subjectId: examState.subjectId,
         correct: correctCount, 
         incorrect: incorrectCount, 
         total: total, 
@@ -895,6 +964,19 @@
         cData.subjects.forEach(s => { const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.name; adminSubj.appendChild(opt); });
       }
 
+      // Populate Filter Subject Rekap
+      const filterSubj = document.getElementById('admin-results-filter-subject');
+      filterSubj.innerHTML = '<option value="ALL">-- Tampilkan Semua Mapel --</option>';
+      if (cData.subjects) {
+        cData.subjects.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.name;
+          opt.textContent = s.name;
+          filterSubj.appendChild(opt);
+        });
+      }
+
+      onAdminSubjectChange();
       renderQuestionList();
       renderStudentList();
       listenFirebaseLiveMonitor(classLevel);
@@ -907,6 +989,32 @@
       document.getElementById('set-pin').value = appSettings.pin;
       document.getElementById('set-show-score').checked = appSettings.showScoreToStudent;
       document.getElementById('set-anticheat').checked = appSettings.antiCheatEnabled;
+    }
+
+    function onAdminSubjectChange() {
+      const classLevel = document.getElementById('admin-class-select').value;
+      const cData = getSelectedClassData(classLevel);
+      const subjId = document.getElementById('admin-subject-select').value;
+      if (!cData.subjects) return;
+      const subj = cData.subjects.find(s => s.id === subjId);
+      if (subj) {
+        document.getElementById('sched-start-input').value = subj.startTime || '';
+        document.getElementById('sched-end-input').value = subj.endTime || '';
+      }
+      renderQuestionList();
+    }
+
+    function saveSubjectSchedule() {
+      const classLevel = document.getElementById('admin-class-select').value;
+      const cData = getSelectedClassData(classLevel);
+      const subjId = document.getElementById('admin-subject-select').value;
+      const subj = cData.subjects.find(s => s.id === subjId);
+      if (!subj) return;
+
+      subj.startTime = document.getElementById('sched-start-input').value;
+      subj.endTime = document.getElementById('sched-end-input').value;
+      saveCloudData();
+      alert(`Jadwal untuk mapel "${subj.name}" berhasil disimpan!`);
     }
 
     function listenFirebaseLiveMonitor(classLevel) {
@@ -926,38 +1034,76 @@
     let latestFirebaseResults = {};
     function listenFirebaseResults(classLevel) {
       db.ref('rekap_nilai/kelas_' + classLevel).on('value', (snapshot) => {
-        const data = snapshot.val();
-        latestFirebaseResults = data || {};
-        const tbody = document.getElementById('admin-results-tbody');
-        if (!data) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">Belum ada nilai akhir masuk.</td></tr>'; return; }
-        let html = '';
-        Object.keys(data).forEach(key => {
-          const r = data[key];
-          const incorrectVal = r.incorrect !== undefined ? r.incorrect : (r.total - r.correct);
-          html += `<tr>
-            <td>${escapeHTML(r.timestamp)}</td>
-            <td><strong>${escapeHTML(r.studentName)}</strong></td>
-            <td>${escapeHTML(r.subjectName)}</td>
-            <td><span class="badge badge-green">${r.correct} benar</span></td>
-            <td><span class="badge badge-red">${incorrectVal} salah</span></td>
-            <td><span class="badge ${r.score >= 75 ? 'badge-green' : 'badge-amber'}">Skor: ${r.score}</span></td>
-            <td><span class="badge ${r.violations > 0 ? 'badge-red' : 'badge-blue'}">${r.violations}x</span></td>
-            <td><button class="btn btn-outline btn-sm" onclick="downloadStudentPDF('${key}')">📄 Download PDF</button></td>
-          </tr>`;
-        });
-        tbody.innerHTML = html;
+        latestFirebaseResults = snapshot.val() || {};
+        renderTeacherResultsTable();
       });
     }
 
-    // EXPORT REKAP KE EXCEL (.xlsx)
+    function renderTeacherResultsTable() {
+      const filterVal = document.getElementById('admin-results-filter-subject').value;
+      const tbody = document.getElementById('admin-results-tbody');
+      
+      if (!latestFirebaseResults || Object.keys(latestFirebaseResults).length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">Belum ada nilai akhir masuk.</td></tr>';
+        return;
+      }
+
+      let html = '';
+      let hasData = false;
+
+      Object.keys(latestFirebaseResults).forEach(key => {
+        const r = latestFirebaseResults[key];
+        if (filterVal !== 'ALL' && r.subjectName !== filterVal) return;
+
+        hasData = true;
+        const incorrectVal = r.incorrect !== undefined ? r.incorrect : (r.total - r.correct);
+        html += `<tr>
+          <td>${escapeHTML(r.timestamp)}</td>
+          <td><strong>${escapeHTML(r.studentName)}</strong></td>
+          <td>${escapeHTML(r.subjectName)}</td>
+          <td><span class="badge badge-green">${r.correct} benar</span></td>
+          <td><span class="badge badge-red">${incorrectVal} salah</span></td>
+          <td><span class="badge ${r.score >= 75 ? 'badge-green' : 'badge-amber'}">Skor: ${r.score}</span></td>
+          <td><span class="badge ${r.violations > 0 ? 'badge-red' : 'badge-blue'}">${r.violations}x</span></td>
+          <td>
+            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+              <button class="btn btn-outline btn-sm" onclick="downloadStudentPDF('${key}')">📄 PDF</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteStudentResult('${key}')">🗑️ Hapus</button>
+            </div>
+          </td>
+        </tr>`;
+      });
+
+      if (!hasData) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted);">Tidak ada data rekap untuk mapel "${filterVal}".</td></tr>`;
+      } else {
+        tbody.innerHTML = html;
+      }
+    }
+
+    // HAPUS REKAP NILAI SISWA TERTENTU
+    function deleteStudentResult(resultKey) {
+      if (confirm('Yakin ingin menghapus data nilai siswa ini dari rekap?')) {
+        const classLevel = document.getElementById('admin-class-select').value;
+        db.ref(`rekap_nilai/kelas_${classLevel}/${resultKey}`).remove().then(() => {
+          alert('Data nilai siswa berhasil dihapus.');
+        });
+      }
+    }
+
+    // EXPORT REKAP KE EXCEL PER MAPEL (.xlsx)
     function exportExcelResults() {
       if (!latestFirebaseResults || Object.keys(latestFirebaseResults).length === 0) {
         return alert('Belum ada data rekap nilai untuk di-export.');
       }
+      const filterVal = document.getElementById('admin-results-filter-subject').value;
       let exportRows = [];
       let no = 1;
+
       Object.keys(latestFirebaseResults).forEach(key => {
         const r = latestFirebaseResults[key];
+        if (filterVal !== 'ALL' && r.subjectName !== filterVal) return;
+
         exportRows.push({
           "No": no++,
           "Waktu Selesai": r.timestamp,
@@ -971,12 +1117,17 @@
         });
       });
 
+      if (exportRows.length === 0) {
+        return alert(`Tidak ada data rekap nilai untuk mapel "${filterVal}".`);
+      }
+
       const worksheet = XLSX.utils.json_to_sheet(exportRows);
       const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Rekap Nilai Siswa");
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Rekap Nilai");
       
       const classLevel = document.getElementById('admin-class-select').value;
-      XLSX.writeFile(workbook, `Rekap_Nilai_Kelas_${classLevel}_CBT.xlsx`);
+      const filenameSuffix = filterVal === 'ALL' ? 'Semua_Mapel' : filterVal.replace(/\s+/g, '_');
+      XLSX.writeFile(workbook, `Rekap_Nilai_Kelas_${classLevel}_${filenameSuffix}.xlsx`);
     }
 
     // EXPORT LEMBAR JAWABAN SISWA KE PDF
@@ -1057,7 +1208,7 @@
         const cData = getSelectedClassData(classLevel);
         const id = 'mapel_' + Date.now();
         if (!cData.subjects) cData.subjects = [];
-        cData.subjects.push({ id, name: name.trim(), questions: [] });
+        cData.subjects.push({ id, name: name.trim(), startTime: '', endTime: '', questions: [] });
         saveCloudData();
         loadTeacherDashboardData();
         document.getElementById('admin-subject-select').value = id;
@@ -1235,7 +1386,7 @@
         if (lines.length >= 2) {
           let extractedOpts = [];
           let questionTextParts = [];
-          let detectedAnswerIndex = 0; // Default A
+          let detectedAnswerIndex = 0;
 
           lines.forEach(l => {
             const keyMatch = l.match(/^(?:kunci\s*jawaban|kunci|jawaban)\s*[:=]?\s*([A-Da-d])/i);
