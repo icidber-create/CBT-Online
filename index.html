@@ -3,11 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CBT Sumatif Sekolah - Live Monitoring & Firebase</title>
+  <title>CBT Sumatif Sekolah - Live Monitoring & Firebase Cloud</title>
   
   <!-- Firebase SDK V9 Compat -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  
+  <!-- SheetJS (XLSX Export) & jsPDF (PDF Export) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <style>
     :root {
@@ -135,7 +139,7 @@
       <div class="brand-icon">CBT</div>
       <div class="brand-title">
         <h1 id="header-school-name">SDN 3 Sangia Wambulu</h1>
-        <p id="header-exam-title">Aplikasi Ujian Berbasis Komputer (Live Monitoring)</p>
+        <p id="header-exam-title">Aplikasi Ujian Berbasis Komputer (Cloud Firebase)</p>
       </div>
     </div>
     <div id="header-actions">
@@ -166,7 +170,7 @@
         <div class="card">
           <div class="card-header">
             <h2>🧑‍🎓 Masuk Ruang Ujian Siswa</h2>
-            <span class="badge badge-blue">Live Sync Active</span>
+            <span class="badge badge-blue">Cloud Connected</span>
           </div>
           <div class="form-group">
             <label for="login-class-select">Pilih Tingkat Kelas</label>
@@ -277,8 +281,8 @@
     <section id="view-teacher-dashboard" class="hidden">
       <div class="card" style="padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
         <div>
-          <strong>👩‍🏫 Panel Guru (Live Monitoring & Firebase)</strong>
-          <span class="badge badge-green" style="margin-left: 6px;">Live Sync Active</span>
+          <strong>👩‍🏫 Panel Guru (Live Cloud Monitoring)</strong>
+          <span class="badge badge-green" style="margin-left: 6px;">Cloud Sync Active</span>
         </div>
         <button class="btn btn-danger btn-sm" onclick="exitTeacherMode()">Keluar Mode Guru</button>
       </div>
@@ -300,15 +304,15 @@
       <div class="tabs">
         <button class="tab-btn active" onclick="switchTeacherTab('tab-questions', this)">📚 Bank Soal</button>
         <button class="tab-btn" onclick="switchTeacherTab('tab-students', this)">🧑‍🎓 Data Siswa</button>
-        <button class="tab-btn" onclick="switchTeacherTab('tab-live-monitor', this)" style="background: var(--primary-soft); color: var(--primary);">👀 Live Monitoring Siswa</button>
-        <button class="tab-btn" onclick="switchTeacherTab('tab-results', this)">📊 Rekap Nilai Akhir</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-live-monitor', this)" style="background: var(--primary-soft); color: var(--primary);">👀 Live Monitoring</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-results', this)">📊 Rekap Nilai & Export</button>
         <button class="tab-btn" onclick="switchTeacherTab('tab-settings', this)">⚙️ Pengaturan</button>
       </div>
 
       <!-- TAB 1: BANK SOAL -->
       <div id="tab-questions" class="teacher-tab">
         <div class="card">
-          <div class="card-header"><h2>Manajemen Mata Pelajaran & Soal</h2></div>
+          <div class="card-header"><h2>Manajemen Mata Pelajaran & Soal (Tersimpan di Cloud)</h2></div>
           <div class="grid-2" style="align-items: end; margin-bottom: 16px;">
             <div class="form-group" style="margin-bottom: 0;">
               <label>Pilih Mata Pelajaran</label>
@@ -330,7 +334,7 @@
       <!-- TAB 2: DATA SISWA -->
       <div id="tab-students" class="teacher-tab hidden">
         <div class="card">
-          <div class="card-header"><h2>Daftar Siswa (Tambah Satuan & Massal)</h2></div>
+          <div class="card-header"><h2>Daftar Siswa Kelas (Tersimpan di Cloud)</h2></div>
           <div class="grid-2" style="align-items: end; margin-bottom: 16px;">
             <div class="form-group" style="margin-bottom: 0;">
               <label>Tambah Satu Siswa</label>
@@ -379,13 +383,16 @@
         </div>
       </div>
 
-      <!-- TAB 4: REKAP NILAI AKHIR -->
+      <!-- TAB 4: REKAP NILAI & EXPORT -->
       <div id="tab-results" class="teacher-tab hidden">
         <div class="card">
           <div class="card-header">
-            <h2>Rekap Nilai Akhir dari Firebase</h2>
-            <button class="btn btn-success btn-sm" onclick="exportResultsCSV()">📥 Download CSV</button>
+            <h2>Rekap Nilai & Download Laporan</h2>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-success btn-sm" onclick="exportExcelResults()">📥 Download Excel (.xlsx)</button>
+            </div>
           </div>
+          <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">Klik tombol **📄 Download PDF** pada baris siswa untuk mengunduh rincian lembar jawaban lengkap siswa tersebut.</p>
           <div class="table-wrap">
             <table>
               <thead>
@@ -397,10 +404,11 @@
                   <th>Salah</th>
                   <th>Nilai</th>
                   <th>Pelanggaran</th>
+                  <th>Aksi PDF</th>
                 </tr>
               </thead>
               <tbody id="admin-results-tbody">
-                <tr><td colspan="7" style="text-align:center;">Memuat data dari database online...</td></tr>
+                <tr><td colspan="8" style="text-align:center;">Memuat data dari database online...</td></tr>
               </tbody>
             </table>
           </div>
@@ -410,7 +418,7 @@
       <!-- TAB 5: PENGATURAN -->
       <div id="tab-settings" class="teacher-tab hidden">
         <div class="card">
-          <div class="card-header"><h2>Pengaturan Ujian (Khusus Perangkat Ini)</h2></div>
+          <div class="card-header"><h2>Pengaturan Ujian (Perangkat Ini)</h2></div>
           <div class="grid-2">
             <div class="form-group"><label>Nama Sekolah</label><input type="text" id="set-school-name" /></div>
             <div class="form-group"><label>Judul Ujian</label><input type="text" id="set-exam-title" /></div>
@@ -520,46 +528,84 @@
       };
     })();
 
-    const STORAGE_KEY = 'CBT_FIREBASE_DATA_LOCAL_PIN_V5';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V6';
 
-    const defaultAppData = {
-      settings: { schoolName: 'SDN 3 Sangia Wambulu', examTitle: 'Sumatif Akhir Semester', token: 'UJIAN', duration: 60, pin: '123456', showScoreToStudent: false, antiCheatEnabled: true },
-      classesData: {
-        "5": { 
-          students: ['Ahmad Fauzan', 'Aisyah Putri'], 
-          subjects: [{ id: 'ipas', name: 'IPAS Kelas 5', questions: [{ id: 'q1', text: 'Bagian tumbuhan yang menyerap air adalah...', image: '', options: ['Akar', 'Batang', 'Daun', 'Bunga'], answerIndex: 0 }] }] 
-        }
-      }
+    const defaultSettings = {
+      schoolName: 'SDN 3 Sangia Wambulu',
+      examTitle: 'Sumatif Akhir Semester',
+      token: 'UJIAN',
+      duration: 60,
+      pin: '123456',
+      showScoreToStudent: false,
+      antiCheatEnabled: true
     };
 
-    let appData = loadAppData();
-    function loadAppData() {
-      const raw = SafeStorage.get(STORAGE_KEY);
+    let appSettings = loadSettings();
+    function loadSettings() {
+      const raw = SafeStorage.get(SETTINGS_STORAGE_KEY);
       if (raw) { try { return JSON.parse(raw); } catch (e) {} }
-      return JSON.parse(JSON.stringify(defaultAppData));
+      return JSON.parse(JSON.stringify(defaultSettings));
     }
-    function saveAppData() {
-      SafeStorage.set(STORAGE_KEY, JSON.stringify(appData));
+    function saveSettingsLocal() {
+      SafeStorage.set(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
       refreshUIHeaders();
     }
 
+    // VARIABEL GLOBAL CLOUD DATA
+    let cloudData = { classesData: {} };
     let examState = { active: false, classLevel: '5', studentName: '', subjectId: '', subjectName: '', questions: [], currentIndex: 0, userAnswers: {}, violations: 0, timerInterval: null, secondsRemaining: 3600, studentSessionKey: '' };
     let alarmAudioCtx = null, alarmInterval = null, currentEditingImageBase64 = '';
 
     function initApp() {
       refreshUIHeaders();
-      onLoginClassChange();
+      setupCloudListener();
       setupAntiCheatListeners();
     }
+
     function refreshUIHeaders() {
-      document.getElementById('header-school-name').textContent = appData.settings.schoolName;
-      document.getElementById('header-exam-title').textContent = appData.settings.examTitle;
+      document.getElementById('header-school-name').textContent = appSettings.schoolName;
+      document.getElementById('header-exam-title').textContent = appSettings.examTitle;
+    }
+
+    // SINKRONISASI CLOUD FIREBASE UNTUK BANK SOAL & SISWA
+    function setupCloudListener() {
+      db.ref('cloud_database').on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          cloudData = data;
+        } else {
+          // Inisialisasi default jika database kosong
+          cloudData = {
+            classesData: {
+              "5": { 
+                students: ['Ahmad Fauzan', 'Aisyah Putri'], 
+                subjects: [{ id: 'ipas', name: 'IPAS Kelas 5', questions: [{ id: 'q1', text: 'Bagian tumbuhan yang menyerap air adalah...', image: '', options: ['Akar', 'Batang', 'Daun', 'Bunga'], answerIndex: 0 }] }] 
+              }
+            }
+          };
+          db.ref('cloud_database').set(cloudData);
+        }
+        onLoginClassChange();
+        if (!document.getElementById('view-teacher-dashboard').classList.contains('hidden')) {
+          loadTeacherDashboardData();
+        }
+      });
+    }
+
+    function saveCloudData() {
+      db.ref('cloud_database').set(cloudData);
+    }
+
+    function getSelectedClassData(classLevel) {
+      if (!cloudData.classesData[classLevel]) {
+        cloudData.classesData[classLevel] = { students: [], subjects: [], results: [] };
+      }
+      return cloudData.classesData[classLevel];
     }
 
     function onLoginClassChange() {
       const classLevel = document.getElementById('login-class-select').value;
-      if (!appData.classesData[classLevel]) appData.classesData[classLevel] = { students: [], subjects: [], results: [] };
-      const cData = appData.classesData[classLevel];
+      const cData = getSelectedClassData(classLevel);
 
       const studentSel = document.getElementById('login-student-select');
       studentSel.innerHTML = '<option value="">-- Pilih Nama Anda --</option>';
@@ -567,7 +613,9 @@
 
       const subjSel = document.getElementById('login-subject-select');
       subjSel.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
-      cData.subjects.forEach(subj => { const opt = document.createElement('option'); opt.value = subj.id; opt.textContent = `${subj.name} (${subj.questions.length} Soal)`; subjSel.appendChild(opt); });
+      if (cData.subjects) {
+        cData.subjects.forEach(subj => { const opt = document.createElement('option'); opt.value = subj.id; opt.textContent = `${subj.name} (${subj.questions ? subj.questions.length : 0} Soal)`; subjSel.appendChild(opt); });
+      }
     }
 
     function shuffleArray(array) {
@@ -595,21 +643,28 @@
       const tokenInput = document.getElementById('login-token-input').value.trim().toUpperCase();
 
       if (!studentName || !subjectId) return alert('Pilih nama dan mata pelajaran!');
-      if (tokenInput !== appData.settings.token.toUpperCase()) return alert('Token salah!');
+      if (tokenInput !== appSettings.token.toUpperCase()) return alert('Token salah!');
 
-      const cData = appData.classesData[classLevel];
+      const cData = getSelectedClassData(classLevel);
       const subjectObj = cData.subjects.find(s => s.id === subjectId);
-      if (!subjectObj || subjectObj.questions.length === 0) return alert('Belum ada soal.');
+      if (!subjectObj || !subjectObj.questions || subjectObj.questions.length === 0) return alert('Belum ada soal pada mapel ini.');
 
       const randomizedQuestions = shuffleArray(subjectObj.questions).map(q => {
         const indexedOptions = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answerIndex }));
-        return { id: q.id, text: q.text, image: q.image || '', options: shuffleArray(indexedOptions) };
+        return { 
+          id: q.id, 
+          text: q.text, 
+          image: q.image || '', 
+          options: shuffleArray(indexedOptions),
+          originalOptions: q.options,
+          correctAnswerText: q.options[q.answerIndex]
+        };
       });
 
       examState = {
         active: true, classLevel, studentName, subjectId: subjectObj.id, subjectName: subjectObj.name,
         questions: randomizedQuestions, currentIndex: 0, userAnswers: {}, violations: 0, timerInterval: null,
-        secondsRemaining: (appData.settings.duration || 60) * 60,
+        secondsRemaining: (appSettings.duration || 60) * 60,
         studentSessionKey: 'siswa_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
       };
 
@@ -713,9 +768,24 @@
       stopAlarmSound();
 
       let correctCount = 0;
+      let detailedAnswers = [];
+
       examState.questions.forEach((q, idx) => {
-        const sel = examState.userAnswers[idx];
-        if (sel !== undefined && q.options[sel].isCorrect) correctCount++;
+        const selIdx = examState.userAnswers[idx];
+        const selectedOptObj = selIdx !== undefined ? q.options[selIdx] : null;
+        const studentAnswerText = selectedOptObj ? selectedOptObj.text : '(Tidak Dijawab)';
+        const isCorrect = selectedOptObj ? selectedOptObj.isCorrect : false;
+
+        if (isCorrect) correctCount++;
+
+        detailedAnswers.push({
+          questionNumber: idx + 1,
+          questionText: q.text,
+          options: q.options.map(o => o.text),
+          studentAnswer: studentAnswerText,
+          correctAnswer: q.correctAnswerText,
+          isCorrect: isCorrect
+        });
       });
 
       const total = examState.questions.length;
@@ -724,15 +794,21 @@
 
       const resultData = {
         timestamp: new Date().toLocaleString('id-ID'),
-        studentName: examState.studentName, subjectName: examState.subjectName,
-        correct: correctCount, incorrect: incorrectCount, total: total, score: score, violations: examState.violations
+        studentName: examState.studentName, 
+        subjectName: examState.subjectName,
+        correct: correctCount, 
+        incorrect: incorrectCount, 
+        total: total, 
+        score: score, 
+        violations: examState.violations,
+        details: detailedAnswers
       };
 
       db.ref('rekap_nilai/kelas_' + examState.classLevel).push(resultData);
       db.ref(`live_monitoring/kelas_${examState.classLevel}/${examState.studentSessionKey}`).remove();
 
       document.getElementById('finish-student-name').textContent = examState.studentName;
-      if (appData.settings.showScoreToStudent) {
+      if (appSettings.showScoreToStudent) {
         document.getElementById('finish-score-box').classList.remove('hidden');
         document.getElementById('finish-hidden-box').classList.add('hidden');
         document.getElementById('finish-score-value').textContent = score;
@@ -750,10 +826,10 @@
     // ANTI-CHEAT
     function setupAntiCheatListeners() {
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden && examState.active && appData.settings.antiCheatEnabled) { triggerCheatAlarm(); updateViolationToLive(); }
+        if (document.hidden && examState.active && appSettings.antiCheatEnabled) { triggerCheatAlarm(); updateViolationToLive(); }
       });
       window.addEventListener('blur', () => {
-        if (examState.active && appData.settings.antiCheatEnabled) { triggerCheatAlarm(); updateViolationToLive(); }
+        if (examState.active && appSettings.antiCheatEnabled) { triggerCheatAlarm(); updateViolationToLive(); }
       });
     }
 
@@ -789,7 +865,7 @@
     }
     function stopAlarmSound() { clearInterval(alarmInterval); }
     function unlockCheatAlarm() {
-      if (document.getElementById('unlock-pin-input').value === appData.settings.pin) {
+      if (document.getElementById('unlock-pin-input').value === appSettings.pin) {
         stopAlarmSound(); document.getElementById('cheat-overlay').style.display = 'none'; updateLiveProgressToFirebase();
       } else alert('PIN Guru Salah!');
     }
@@ -797,7 +873,7 @@
     // MODE GURU
     function openTeacherLoginModal() { document.getElementById('teacher-pin-input').value = ''; openModal('modal-teacher-login'); }
     function verifyTeacherLogin() {
-      if (document.getElementById('teacher-pin-input').value === appData.settings.pin) { closeModal('modal-teacher-login'); switchView('view-teacher-dashboard'); loadTeacherDashboardData(); }
+      if (document.getElementById('teacher-pin-input').value === appSettings.pin) { closeModal('modal-teacher-login'); switchView('view-teacher-dashboard'); loadTeacherDashboardData(); }
       else alert('PIN Salah!');
     }
     function exitTeacherMode() { onLoginClassChange(); switchView('view-student-login'); }
@@ -811,25 +887,26 @@
 
     function loadTeacherDashboardData() {
       const classLevel = document.getElementById('admin-class-select').value;
-      if (!appData.classesData[classLevel]) appData.classesData[classLevel] = { students: [], subjects: [], results: [] };
-      const cData = appData.classesData[classLevel];
+      const cData = getSelectedClassData(classLevel);
 
       const adminSubj = document.getElementById('admin-subject-select');
       adminSubj.innerHTML = '';
-      cData.subjects.forEach(s => { const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.name; adminSubj.appendChild(opt); });
+      if (cData.subjects) {
+        cData.subjects.forEach(s => { const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.name; adminSubj.appendChild(opt); });
+      }
 
       renderQuestionList();
       renderStudentList();
       listenFirebaseLiveMonitor(classLevel);
       listenFirebaseResults(classLevel);
 
-      document.getElementById('set-school-name').value = appData.settings.schoolName;
-      document.getElementById('set-exam-title').value = appData.settings.examTitle;
-      document.getElementById('set-token').value = appData.settings.token;
-      document.getElementById('set-duration').value = appData.settings.duration;
-      document.getElementById('set-pin').value = appData.settings.pin;
-      document.getElementById('set-show-score').checked = appData.settings.showScoreToStudent;
-      document.getElementById('set-anticheat').checked = appData.settings.antiCheatEnabled;
+      document.getElementById('set-school-name').value = appSettings.schoolName;
+      document.getElementById('set-exam-title').value = appSettings.examTitle;
+      document.getElementById('set-token').value = appSettings.token;
+      document.getElementById('set-duration').value = appSettings.duration;
+      document.getElementById('set-pin').value = appSettings.pin;
+      document.getElementById('set-show-score').checked = appSettings.showScoreToStudent;
+      document.getElementById('set-anticheat').checked = appSettings.antiCheatEnabled;
     }
 
     function listenFirebaseLiveMonitor(classLevel) {
@@ -846,49 +923,167 @@
       });
     }
 
+    let latestFirebaseResults = {};
     function listenFirebaseResults(classLevel) {
       db.ref('rekap_nilai/kelas_' + classLevel).on('value', (snapshot) => {
         const data = snapshot.val();
+        latestFirebaseResults = data || {};
         const tbody = document.getElementById('admin-results-tbody');
-        if (!data) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted);">Belum ada nilai akhir masuk.</td></tr>'; return; }
+        if (!data) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">Belum ada nilai akhir masuk.</td></tr>'; return; }
         let html = '';
         Object.keys(data).forEach(key => {
           const r = data[key];
           const incorrectVal = r.incorrect !== undefined ? r.incorrect : (r.total - r.correct);
-          html += `<tr><td>${escapeHTML(r.timestamp)}</td><td><strong>${escapeHTML(r.studentName)}</strong></td><td>${escapeHTML(r.subjectName)}</td><td><span class="badge badge-green">${r.correct} benar</span></td><td><span class="badge badge-red">${incorrectVal} salah</span></td><td><span class="badge ${r.score >= 75 ? 'badge-green' : 'badge-amber'}">Skor: ${r.score}</span></td><td><span class="badge ${r.violations > 0 ? 'badge-red' : 'badge-blue'}">${r.violations}x</span></td></tr>`;
+          html += `<tr>
+            <td>${escapeHTML(r.timestamp)}</td>
+            <td><strong>${escapeHTML(r.studentName)}</strong></td>
+            <td>${escapeHTML(r.subjectName)}</td>
+            <td><span class="badge badge-green">${r.correct} benar</span></td>
+            <td><span class="badge badge-red">${incorrectVal} salah</span></td>
+            <td><span class="badge ${r.score >= 75 ? 'badge-green' : 'badge-amber'}">Skor: ${r.score}</span></td>
+            <td><span class="badge ${r.violations > 0 ? 'badge-red' : 'badge-blue'}">${r.violations}x</span></td>
+            <td><button class="btn btn-outline btn-sm" onclick="downloadStudentPDF('${key}')">📄 Download PDF</button></td>
+          </tr>`;
         });
         tbody.innerHTML = html;
       });
+    }
+
+    // EXPORT REKAP KE EXCEL (.xlsx)
+    function exportExcelResults() {
+      if (!latestFirebaseResults || Object.keys(latestFirebaseResults).length === 0) {
+        return alert('Belum ada data rekap nilai untuk di-export.');
+      }
+      let exportRows = [];
+      let no = 1;
+      Object.keys(latestFirebaseResults).forEach(key => {
+        const r = latestFirebaseResults[key];
+        exportRows.push({
+          "No": no++,
+          "Waktu Selesai": r.timestamp,
+          "Nama Siswa": r.studentName,
+          "Mata Pelajaran": r.subjectName,
+          "Jawaban Benar": r.correct,
+          "Jawaban Salah": r.incorrect !== undefined ? r.incorrect : (r.total - r.correct),
+          "Total Soal": r.total,
+          "Nilai Akhir": r.score,
+          "Pelanggaran": r.violations + " kali"
+        });
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(exportRows);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Rekap Nilai Siswa");
+      
+      const classLevel = document.getElementById('admin-class-select').value;
+      XLSX.writeFile(workbook, `Rekap_Nilai_Kelas_${classLevel}_CBT.xlsx`);
+    }
+
+    // EXPORT LEMBAR JAWABAN SISWA KE PDF
+    function downloadStudentPDF(resultKey) {
+      const r = latestFirebaseResults[resultKey];
+      if (!r || !r.details) return alert('Data detail jawaban siswa tidak ditemukan.');
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.text(appSettings.schoolName, 14, 15);
+      
+      doc.setFontSize(12);
+      doc.text(`LEMBAR JAWABAN SISWA - ${appSettings.examTitle.toUpperCase()}`, 14, 23);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text(`Nama Siswa : ${r.studentName}`, 14, 32);
+      doc.text(`Mata Pelajaran : ${r.subjectName}`, 14, 38);
+      doc.text(`Waktu Kumpul : ${r.timestamp}`, 14, 44);
+      doc.text(`Nilai Akhir : ${r.score} (Benar: ${r.correct}, Salah: ${r.incorrect})`, 120, 32);
+      doc.text(`Pelanggaran : ${r.violations} kali`, 120, 38);
+
+      doc.setLineWidth(0.5);
+      doc.line(14, 48, 196, 48);
+
+      let yPos = 56;
+      r.details.forEach(item => {
+        if (yPos > 270) {
+          doc.addPage();
+          yPos = 20;
+        }
+
+        doc.setFont("helvetica", "bold");
+        doc.text(`Soal #${item.questionNumber}:`, 14, yPos);
+        yPos += 6;
+
+        doc.setFont("helvetica", "normal");
+        const splitQuestion = doc.splitTextToSize(item.questionText, 180);
+        doc.text(splitQuestion, 14, yPos);
+        yPos += (splitQuestion.length * 5) + 2;
+
+        item.options.forEach((opt, oIdx) => {
+          const letter = ['A', 'B', 'C', 'D'][oIdx];
+          doc.text(`   ${letter}. ${opt}`, 14, yPos);
+          yPos += 5;
+        });
+
+        yPos += 2;
+        doc.setFont("helvetica", "bold");
+        doc.text(`Jawaban Siswa: ${item.studentAnswer}`, 14, yPos);
+        doc.text(`Kunci Jawaban: ${item.correctAnswer}`, 100, yPos);
+        
+        if (item.isCorrect) {
+          doc.setTextColor(21, 128, 61); // Hijau
+          doc.text(`[BENAR]`, 170, yPos);
+        } else {
+          doc.setTextColor(220, 38, 38); // Merah
+          doc.text(`[SALAH]`, 170, yPos);
+        }
+        doc.setTextColor(0, 0, 0);
+
+        yPos += 8;
+        doc.setLineWidth(0.2);
+        doc.line(14, yPos - 3, 196, yPos - 3);
+        yPos += 4;
+      });
+
+      doc.save(`Jawaban_${r.studentName}_${r.subjectName}.pdf`.replace(/\s+/g, '_'));
     }
 
     function addNewSubjectPrompt() {
       const name = prompt('Nama mata pelajaran baru:');
       if (name && name.trim()) {
         const classLevel = document.getElementById('admin-class-select').value;
+        const cData = getSelectedClassData(classLevel);
         const id = 'mapel_' + Date.now();
-        appData.classesData[classLevel].subjects.push({ id, name: name.trim(), questions: [] });
-        saveAppData(); loadTeacherDashboardData();
+        if (!cData.subjects) cData.subjects = [];
+        cData.subjects.push({ id, name: name.trim(), questions: [] });
+        saveCloudData();
+        loadTeacherDashboardData();
         document.getElementById('admin-subject-select').value = id;
         renderQuestionList();
       }
     }
+
     function deleteCurrentSubject() {
       const classLevel = document.getElementById('admin-class-select').value;
-      const cData = appData.classesData[classLevel];
-      if (cData.subjects.length <= 1) return alert('Minimal 1 mapel.');
+      const cData = getSelectedClassData(classLevel);
+      if (cData.subjects.length <= 1) return alert('Minimal harus ada 1 mapel.');
       const subjId = document.getElementById('admin-subject-select').value;
-      if (confirm('Hapus mapel ini?')) {
+      if (confirm('Hapus mapel ini beserta seluruh soal di dalamnya?')) {
         cData.subjects = cData.subjects.filter(s => s.id !== subjId);
-        saveAppData(); loadTeacherDashboardData();
+        saveCloudData();
+        loadTeacherDashboardData();
       }
     }
 
     function renderQuestionList() {
       const classLevel = document.getElementById('admin-class-select').value;
+      const cData = getSelectedClassData(classLevel);
       const subjId = document.getElementById('admin-subject-select').value;
-      const subj = appData.classesData[classLevel].subjects.find(s => s.id === subjId);
+      const subj = cData.subjects.find(s => s.id === subjId);
       const container = document.getElementById('admin-question-list');
-      if (!subj || subj.questions.length === 0) { container.innerHTML = '<div class="alert-info">Belum ada soal.</div>'; return; }
+      if (!subj || !subj.questions || subj.questions.length === 0) { container.innerHTML = '<div class="alert-info">Belum ada soal pada mapel ini.</div>'; return; }
 
       container.innerHTML = subj.questions.map((q, idx) => `
         <div class="question-card-item">
@@ -924,8 +1119,9 @@
 
     function openEditQuestionModal(qId) {
       const classLevel = document.getElementById('admin-class-select').value;
+      const cData = getSelectedClassData(classLevel);
       const subjId = document.getElementById('admin-subject-select').value;
-      const subj = appData.classesData[classLevel].subjects.find(s => s.id === subjId);
+      const subj = cData.subjects.find(s => s.id === subjId);
       const q = subj.questions.find(item => item.id === qId);
       if (!q) return;
 
@@ -982,8 +1178,9 @@
       if (!text || !opt0 || !opt1 || !opt2 || !opt3) return alert('Lengkapi pertanyaan dan semua pilihan opsi (A-D)!');
 
       const classLevel = document.getElementById('admin-class-select').value;
+      const cData = getSelectedClassData(classLevel);
       const subjId = document.getElementById('admin-subject-select').value;
-      const subj = appData.classesData[classLevel].subjects.find(s => s.id === subjId);
+      const subj = cData.subjects.find(s => s.id === subjId);
 
       if (qId) {
         const q = subj.questions.find(item => item.id === qId);
@@ -994,6 +1191,7 @@
           q.answerIndex = answerIndex;
         }
       } else {
+        if (!subj.questions) subj.questions = [];
         subj.questions.push({
           id: 'q_' + Date.now(),
           text,
@@ -1003,17 +1201,18 @@
         });
       }
 
-      saveAppData();
+      saveCloudData();
       renderQuestionList();
       closeModal('modal-question-editor');
     }
 
     function deleteQuestion(qId) {
       const classLevel = document.getElementById('admin-class-select').value;
+      const cData = getSelectedClassData(classLevel);
       const subjId = document.getElementById('admin-subject-select').value;
-      const subj = appData.classesData[classLevel].subjects.find(s => s.id === subjId);
+      const subj = cData.subjects.find(s => s.id === subjId);
       subj.questions = subj.questions.filter(q => q.id !== qId);
-      saveAppData();
+      saveCloudData();
       renderQuestionList();
     }
 
@@ -1026,8 +1225,9 @@
 
       const blocks = raw.split(/\n\s*\n/);
       const classLevel = document.getElementById('admin-class-select').value;
+      const cData = getSelectedClassData(classLevel);
       const subjId = document.getElementById('admin-subject-select').value;
-      const subj = appData.classesData[classLevel].subjects.find(s => s.id === subjId);
+      const subj = cData.subjects.find(s => s.id === subjId);
 
       let addedCount = 0;
       blocks.forEach(block => {
@@ -1038,7 +1238,6 @@
           let detectedAnswerIndex = 0; // Default A
 
           lines.forEach(l => {
-            // Mendeteksi format "Kunci Jawaban: A" atau "Kunci: A"
             const keyMatch = l.match(/^(?:kunci\s*jawaban|kunci|jawaban)\s*[:=]?\s*([A-Da-d])/i);
             if (keyMatch) {
               const charAns = keyMatch[1].toUpperCase();
@@ -1065,6 +1264,7 @@
 
           while(extractedOpts.length < 4) extractedOpts.push('Pilihan ' + (extractedOpts.length + 1));
 
+          if (!subj.questions) subj.questions = [];
           subj.questions.push({
             id: 'q_' + Date.now() + Math.random(),
             text: questionTextParts.join('\n') || lines[0],
@@ -1076,18 +1276,18 @@
         }
       });
 
-      saveAppData();
+      saveCloudData();
       renderQuestionList();
       closeModal('modal-bulk-paste');
       document.getElementById('bulk-paste-textarea').value = '';
-      alert(`Berhasil menambahkan ${addedCount} soal massal dengan format "Kunci Jawaban" otomatis!`);
+      alert(`Berhasil menambahkan ${addedCount} soal massal ke Cloud!`);
     }
 
-    // MANAJEMEN SISWA
+    // MANAJEMEN SISWA CLOUD
     function renderStudentList() {
       const classLevel = document.getElementById('admin-class-select').value;
-      const cData = appData.classesData[classLevel];
-      document.getElementById('admin-student-tbody').innerHTML = cData.students.map((name, idx) => `
+      const cData = getSelectedClassData(classLevel);
+      document.getElementById('admin-student-tbody').innerHTML = (cData.students || []).map((name, idx) => `
         <tr><td>${idx+1}</td><td>${escapeHTML(name)}</td><td><button class="btn btn-danger btn-sm" onclick="deleteStudent(${idx})">Hapus</button></td></tr>
       `).join('');
     }
@@ -1095,9 +1295,12 @@
       const name = document.getElementById('new-student-name').value.trim();
       if (!name) return;
       const classLevel = document.getElementById('admin-class-select').value;
-      appData.classesData[classLevel].students.push(name);
+      const cData = getSelectedClassData(classLevel);
+      if (!cData.students) cData.students = [];
+      cData.students.push(name);
       document.getElementById('new-student-name').value = '';
-      saveAppData(); renderStudentList();
+      saveCloudData(); 
+      renderStudentList();
     }
     function processBulkStudents() {
       const raw = document.getElementById('bulk-students-textarea').value.trim();
@@ -1106,30 +1309,34 @@
       if (names.length === 0) return;
 
       const classLevel = document.getElementById('admin-class-select').value;
+      const cData = getSelectedClassData(classLevel);
+      if (!cData.students) cData.students = [];
       names.forEach(name => {
-        appData.classesData[classLevel].students.push(name);
+        cData.students.push(name);
       });
       document.getElementById('bulk-students-textarea').value = '';
-      saveAppData(); renderStudentList();
-      alert(`Berhasil menambahkan ${names.length} siswa sekaligus!`);
+      saveCloudData(); 
+      renderStudentList();
+      alert(`Berhasil menambahkan ${names.length} siswa ke Cloud!`);
     }
     function deleteStudent(idx) {
       const classLevel = document.getElementById('admin-class-select').value;
-      appData.classesData[classLevel].students.splice(idx, 1);
-      saveAppData(); renderStudentList();
+      const cData = getSelectedClassData(classLevel);
+      cData.students.splice(idx, 1);
+      saveCloudData(); 
+      renderStudentList();
     }
 
-    function exportResultsCSV() { alert('Fitur download rekap online aktif.'); }
-
     function saveSettings() {
-      appData.settings.schoolName = document.getElementById('set-school-name').value;
-      appData.settings.examTitle = document.getElementById('set-exam-title').value;
-      appData.settings.token = document.getElementById('set-token').value.toUpperCase();
-      appData.settings.duration = parseInt(document.getElementById('set-duration').value, 10) || 60;
-      appData.settings.pin = document.getElementById('set-pin').value;
-      appData.settings.showScoreToStudent = document.getElementById('set-show-score').checked;
-      appData.settings.antiCheatEnabled = document.getElementById('set-anticheat').checked;
-      saveAppData(); alert('Pengaturan berhasil disimpan di perangkat ini!');
+      appSettings.schoolName = document.getElementById('set-school-name').value;
+      appSettings.examTitle = document.getElementById('set-exam-title').value;
+      appSettings.token = document.getElementById('set-token').value.toUpperCase();
+      appSettings.duration = parseInt(document.getElementById('set-duration').value, 10) || 60;
+      appSettings.pin = document.getElementById('set-pin').value;
+      appSettings.showScoreToStudent = document.getElementById('set-show-score').checked;
+      appSettings.antiCheatEnabled = document.getElementById('set-anticheat').checked;
+      saveSettingsLocal(); 
+      alert('Pengaturan berhasil disimpan di perangkat ini!');
     }
 
     function switchView(id) {
