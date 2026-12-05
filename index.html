@@ -197,8 +197,8 @@
             <small id="login-schedule-info" style="color: var(--muted); display: block; margin-top: 4px;"></small>
           </div>
           <div class="form-group">
-            <label for="login-token-input">Token Ujian (Dari Guru)</label>
-            <input type="text" id="login-token-input" placeholder="Contoh: UJIAN" style="text-transform: uppercase;" />
+            <label for="login-token-input">Token Ujian (Sesuai Mapel)</label>
+            <input type="text" id="login-token-input" placeholder="Contoh: SAS1" style="text-transform: uppercase;" />
           </div>
           <button class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="startStudentExam()">
             🚀 Mulai Mengerjakan Ujian
@@ -303,18 +303,18 @@
       </div>
 
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchTeacherTab('tab-questions', this)">📚 Bank Soal & Jadwal</button>
+        <button class="tab-btn active" onclick="switchTeacherTab('tab-questions', this)">📚 Bank Soal & Pengaturan Mapel</button>
         <button class="tab-btn" onclick="switchTeacherTab('tab-students', this)">🧑‍🎓 Data Siswa</button>
         <button class="tab-btn" onclick="switchTeacherTab('tab-live-monitor', this)" style="background: var(--primary-soft); color: var(--primary);">👀 Live Monitoring</button>
         <button class="tab-btn" onclick="switchTeacherTab('tab-results', this)">📊 Rekap Nilai & Export</button>
-        <button class="tab-btn" onclick="switchTeacherTab('tab-settings', this)">⚙️ Pengaturan</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-settings', this)">⚙️ Pengaturan Umum</button>
       </div>
 
-      <!-- TAB 1: BANK SOAL & JADWAL -->
+      <!-- TAB 1: BANK SOAL & PENGATURAN MAPEL -->
       <div id="tab-questions" class="teacher-tab">
         <div class="card">
           <div class="card-header">
-            <h2>Manajemen Mata Pelajaran, Jadwal & Soal</h2>
+            <h2>Pengaturan Mapel, Token, Durasi, Jadwal & Soal</h2>
             <button class="btn btn-outline btn-sm" onclick="downloadSubjectQuestionsTXT()">📥 Download Soal (Teks .txt)</button>
           </div>
           <div class="grid-2" style="align-items: end; margin-bottom: 16px;">
@@ -328,10 +328,20 @@
             </div>
           </div>
 
-          <!-- KOTAK PENGATURAN JADWAL MAPEL -->
+          <!-- KOTAK PENGATURAN TOKEN, DURASI & JADWAL MAPEL -->
           <div class="card" style="background: #f8fafc; margin-bottom: 16px; padding: 16px;">
-            <h3 style="font-size: 0.95rem; margin-bottom: 10px; color: var(--secondary);">⏰ Pengaturan Jadwal Akses Mapel Ini</h3>
-            <div class="grid-2" style="margin-bottom: 10px;">
+            <h3 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--secondary);">⚙️ Pengaturan Khusus Mata Pelajaran Ini</h3>
+            <div class="grid-2" style="margin-bottom: 12px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Token Ujian Mapel Ini</label>
+                <input type="text" id="subj-token-input" placeholder="Contoh: SAS1, BHS1" style="text-transform:uppercase;" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Durasi Ujian (Menit)</label>
+                <input type="number" id="subj-duration-input" placeholder="60" />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-bottom: 12px;">
               <div class="form-group" style="margin-bottom: 0;">
                 <label>Mulai Dapat Diakses</label>
                 <input type="datetime-local" id="sched-start-input" />
@@ -342,7 +352,7 @@
               </div>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button class="btn btn-success btn-sm" onclick="saveSubjectSchedule()">Simpan Jadwal Mapel</button>
+              <button class="btn btn-success btn-sm" onclick="saveSubjectSettings()">💾 Simpan Pengaturan Mapel</button>
               <button class="btn btn-danger btn-sm" onclick="clearSubjectSchedule()">🗑️ Hapus Jadwal (Buka Bebas)</button>
             </div>
           </div>
@@ -449,26 +459,24 @@
         </div>
       </div>
 
-      <!-- TAB 5: PENGATURAN -->
+      <!-- TAB 5: PENGATURAN UMUM -->
       <div id="tab-settings" class="teacher-tab hidden">
         <div class="card">
-          <div class="card-header"><h2>Pengaturan Ujian (Perangkat Ini)</h2></div>
+          <div class="card-header"><h2>Pengaturan Umum Ujian (Perangkat Ini)</h2></div>
           <div class="grid-2">
             <div class="form-group"><label>Nama Sekolah</label><input type="text" id="set-school-name" /></div>
             <div class="form-group"><label>Judul Ujian</label><input type="text" id="set-exam-title" /></div>
-            <div class="form-group"><label>Token Ujian</label><input type="text" id="set-token" style="text-transform:uppercase;" /></div>
-            <div class="form-group"><label>Durasi (Menit)</label><input type="number" id="set-duration" /></div>
             <div class="form-group"><label>PIN Guru (Privat di HP/Laptop Ini)</label><input type="text" id="set-pin" /></div>
           </div>
           <div style="margin: 14px 0; padding: 14px; background: #f8fafc; border-radius: 10px;">
             <label style="display: flex; gap: 10px; cursor: pointer; margin-bottom: 8px;">
-              <input type="checkbox" id="set-show-score" /> Izinkan siswa melihat nilai langsung
+              <input type="checkbox" id="set-show-score" /> Izinkan siswa melihat nilai langsung setelah selesai
             </label>
             <label style="display: flex; gap: 10px; cursor: pointer;">
               <input type="checkbox" id="set-anticheat" /> Aktifkan Alarm Anti-Curang
             </label>
           </div>
-          <button class="btn btn-primary" onclick="saveSettings()">💾 Simpan Pengaturan Perangkat</button>
+          <button class="btn btn-primary" onclick="saveSettings()">💾 Simpan Pengaturan Umum</button>
         </div>
       </div>
     </section>
@@ -577,16 +585,14 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V12';
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V12';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V13';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V13';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
       examTitle: 'Sumatif Akhir Semester',
-      token: 'UJIAN',
-      duration: 60,
       pin: '123456',
-      showScoreToStudent: false,
+      showScoreToStudent: true,
       antiCheatEnabled: true
     };
 
@@ -626,7 +632,7 @@
             classesData: {
               "5": { 
                 students: ['Ahmad Fauzan', 'Aisyah Putri'], 
-                subjects: [{ id: 'ipas', name: 'IPAS Kelas 5', startTime: '', endTime: '', questions: [{ id: 'q1', text: 'Bagian tumbuhan yang menyerap air adalah...', image: '', options: ['Akar', 'Batang', 'Daun', 'Bunga'], answerIndex: 0 }] }] 
+                subjects: [{ id: 'ipas', name: 'IPAS Kelas 5', token: 'SAS1', duration: 60, startTime: '', endTime: '', questions: [{ id: 'q1', text: 'Bagian tumbuhan yang menyerap air adalah...', image: '', options: ['Akar', 'Batang', 'Daun', 'Bunga'], answerIndex: 0 }] }] 
               }
             }
           };
@@ -708,7 +714,7 @@
         userAnswers: session.userAnswers || {},
         violations: serverData.violations || session.violations || 0,
         timerInterval: null,
-        secondsRemaining: session.secondsRemaining || 3600,
+        secondsRemaining: session.secondsRemaining || (subjectObj.duration || 60) * 60,
         studentSessionKey: session.studentSessionKey
       };
 
@@ -758,14 +764,15 @@
       const subj = cData.subjects.find(s => s.id === subjectId);
       if (!subj) { infoEl.textContent = ''; return; }
 
+      let text = `🔑 Token: ${subj.token || 'SAS1'} | ⏱️ Durasi: ${subj.duration || 60} Menit | `;
       if (subj.startTime || subj.endTime) {
-        let text = '🕒 Jadwal: ';
+        text += '🕒 Jadwal: ';
         if (subj.startTime) text += `Mulai: ${new Date(subj.startTime).toLocaleString('id-ID')} `;
         if (subj.endTime) text += `| Ditutup: ${new Date(subj.endTime).toLocaleString('id-ID')}`;
-        infoEl.textContent = text;
       } else {
-        infoEl.textContent = '🕒 Jadwal: Dibuka kapan saja (Tanpa Batas Waktu)';
+        text += '🕒 Jadwal: Dibuka kapan saja';
       }
+      infoEl.textContent = text;
     }
 
     function shuffleArray(array) {
@@ -793,12 +800,18 @@
       const tokenInput = document.getElementById('login-token-input').value.trim().toUpperCase();
 
       if (!studentName || !subjectId) return alert('Pilih nama dan mata pelajaran!');
-      if (tokenInput !== appSettings.token.toUpperCase()) return alert('Token salah!');
 
       const cData = getSelectedClassData(classLevel);
       const subjectObj = cData.subjects.find(s => s.id === subjectId);
       if (!subjectObj || !subjectObj.questions || subjectObj.questions.length === 0) return alert('Belum ada soal pada mapel ini.');
 
+      // Validasi Token Mapel
+      const requiredToken = (subjectObj.token || 'SAS1').trim().toUpperCase();
+      if (tokenInput !== requiredToken) {
+        return alert('Token salah!');
+      }
+
+      // Validasi Jadwal Ujian
       const now = new Date().getTime();
       if (subjectObj.startTime) {
         const startMs = new Date(subjectObj.startTime).getTime();
@@ -825,10 +838,12 @@
         };
       });
 
+      const examDurationMinutes = subjectObj.duration ? parseInt(subjectObj.duration, 10) : 60;
+
       examState = {
         active: true, classLevel, studentName, subjectId: subjectObj.id, subjectName: subjectObj.name,
         questions: randomizedQuestions, currentIndex: 0, userAnswers: {}, violations: 0, timerInterval: null,
-        secondsRemaining: (appSettings.duration || 60) * 60,
+        secondsRemaining: examDurationMinutes * 60,
         studentSessionKey: 'siswa_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
       };
 
@@ -912,7 +927,6 @@
       });
     }
 
-    // HITUNG BENAR & SALAH REAL-TIME UNTUK LIVE MONITORING
     function updateLiveProgressToFirebase() {
       if (!examState.active) return;
       const answeredCount = Object.keys(examState.userAnswers).length;
@@ -999,7 +1013,10 @@
       db.ref(`live_monitoring/kelas_${examState.classLevel}/${examState.studentSessionKey}`).remove();
 
       document.getElementById('finish-student-name').textContent = examState.studentName;
-      if (appSettings.showScoreToStudent) {
+      
+      // Muat ulang pengaturan terbaru untuk memastikan opsi tampil nilai terbaca akurat
+      const currentSettings = loadSettings();
+      if (currentSettings.showScoreToStudent) {
         document.getElementById('finish-score-box').classList.remove('hidden');
         document.getElementById('finish-hidden-box').classList.add('hidden');
         document.getElementById('finish-score-value').textContent = score;
@@ -1057,7 +1074,6 @@
       });
     }
 
-    // PANEL GURU: BUKA KUNCI & HAPUS SESI LIVE
     function promptUnlockStudent(sessionKey, studentName) {
       document.getElementById('unlock-target-session-key').value = sessionKey;
       document.getElementById('unlock-modal-student-desc').textContent = `Masukkan PIN Guru untuk membuka blokir siswa: ${studentName}`;
@@ -1134,8 +1150,6 @@
 
       document.getElementById('set-school-name').value = appSettings.schoolName;
       document.getElementById('set-exam-title').value = appSettings.examTitle;
-      document.getElementById('set-token').value = appSettings.token;
-      document.getElementById('set-duration').value = appSettings.duration;
       document.getElementById('set-pin').value = appSettings.pin;
       document.getElementById('set-show-score').checked = appSettings.showScoreToStudent;
       document.getElementById('set-anticheat').checked = appSettings.antiCheatEnabled;
@@ -1148,23 +1162,28 @@
       if (!cData.subjects) return;
       const subj = cData.subjects.find(s => s.id === subjId);
       if (subj) {
+        document.getElementById('subj-token-input').value = subj.token || 'SAS1';
+        document.getElementById('subj-duration-input').value = subj.duration || 60;
         document.getElementById('sched-start-input').value = subj.startTime || '';
         document.getElementById('sched-end-input').value = subj.endTime || '';
       }
       renderQuestionList();
     }
 
-    function saveSubjectSchedule() {
+    function saveSubjectSettings() {
       const classLevel = document.getElementById('admin-class-select').value;
       const cData = getSelectedClassData(classLevel);
       const subjId = document.getElementById('admin-subject-select').value;
       const subj = cData.subjects.find(s => s.id === subjId);
       if (!subj) return;
 
+      subj.token = document.getElementById('subj-token-input').value.trim().toUpperCase() || 'SAS1';
+      subj.duration = parseInt(document.getElementById('subj-duration-input').value, 10) || 60;
       subj.startTime = document.getElementById('sched-start-input').value;
       subj.endTime = document.getElementById('sched-end-input').value;
+      
       saveCloudData();
-      alert(`Jadwal untuk mapel "${subj.name}" berhasil disimpan!`);
+      alert(`Pengaturan untuk mapel "${subj.name}" (Token: ${subj.token}, Durasi: ${subj.duration} Menit) berhasil disimpan!`);
     }
 
     function clearSubjectSchedule() {
@@ -1194,8 +1213,8 @@
       }
 
       let textContent = `SEKOLAH: ${appSettings.schoolName}\n`;
-      textContent += `MATA PELAJARAN: ${subj.name.toUpperCase()}\n`;
-      textContent += `KELAS: ${classLevel}\n`;
+      textContent += `MATA PELAJARAN: ${subj.name.toUpperCase()} (Token: ${subj.token || 'SAS1'})\n`;
+      textContent += `KELAS: ${classLevel} | DURASI: ${subj.duration || 60} Menit\n`;
       textContent += `TOTAL SOAL: ${subj.questions.length} BUTIR\n`;
       textContent += `==================================================\n\n`;
 
@@ -1424,7 +1443,7 @@
         const cData = getSelectedClassData(classLevel);
         const id = 'mapel_' + Date.now();
         if (!cData.subjects) cData.subjects = [];
-        cData.subjects.push({ id, name: name.trim(), startTime: '', endTime: '', questions: [] });
+        cData.subjects.push({ id, name: name.trim(), token: 'SAS1', duration: 60, startTime: '', endTime: '', questions: [] });
         saveCloudData();
         loadTeacherDashboardData();
         document.getElementById('admin-subject-select').value = id;
@@ -1696,13 +1715,11 @@
     function saveSettings() {
       appSettings.schoolName = document.getElementById('set-school-name').value;
       appSettings.examTitle = document.getElementById('set-exam-title').value;
-      appSettings.token = document.getElementById('set-token').value.toUpperCase();
-      appSettings.duration = parseInt(document.getElementById('set-duration').value, 10) || 60;
       appSettings.pin = document.getElementById('set-pin').value;
       appSettings.showScoreToStudent = document.getElementById('set-show-score').checked;
       appSettings.antiCheatEnabled = document.getElementById('set-anticheat').checked;
       saveSettingsLocal(); 
-      alert('Pengaturan berhasil disimpan di perangkat ini!');
+      alert('Pengaturan umum berhasil disimpan di perangkat ini!');
     }
 
     function switchView(id) {
