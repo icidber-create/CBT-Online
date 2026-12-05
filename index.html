@@ -343,7 +343,7 @@
 
           <div style="display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;">
             <button class="btn btn-primary" onclick="openAddQuestionModal()">➕ Input Soal Teks</button>
-            <button class="btn btn-outline" onclick="openBulkPasteModal()">📋 Bulk Paste Soal</button>
+            <button class="btn btn-outline" onclick="openBulkPasteModal()">📋 Bulk Paste Soal (Tambah)</button>
           </div>
           <div id="admin-question-list"></div>
         </div>
@@ -401,7 +401,7 @@
         </div>
       </div>
 
-      <!-- TAB 4: REKAP NILAI & EXPORT (DENGAN FILTER MAPEL & TOMBOL HAPUS) -->
+      <!-- TAB 4: REKAP NILAI & EXPORT -->
       <div id="tab-results" class="teacher-tab hidden">
         <div class="card">
           <div class="card-header">
@@ -518,13 +518,13 @@
   <!-- MODAL BULK PASTE -->
   <div class="modal-backdrop" id="modal-bulk-paste">
     <div class="modal-box">
-      <div class="card-header"><h3>Bulk Paste Soal</h3><button class="btn btn-outline btn-sm" onclick="closeModal('modal-bulk-paste')">✕</button></div>
+      <div class="card-header"><h3>Bulk Paste Soal (Tambah / Append)</h3><button class="btn btn-outline btn-sm" onclick="closeModal('modal-bulk-paste')">✕</button></div>
       <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
         <strong>Format Penulisan:</strong><br>
-        Tulis soal, lalu opsi A, B, C, D, dan akhiri dengan <code>Kunci Jawaban: A</code> di baris terakhir setiap soal. Pisahkan antar soal dengan baris kosong (Enter 2x).
+        Tulis soal, lalu opsi A, B, C, D, dan akhiri dengan <code>Kunci Jawaban: A</code> di baris terakhir setiap soal. Soal baru ini akan **ditambahkan** ke daftar soal yang sudah ada sebelumnya tanpa menghapusnya.
       </p>
       <div class="form-group"><textarea id="bulk-paste-textarea" rows="8" placeholder="Bagian tumbuhan yang berfungsi menyerap air adalah...&#10;A. Akar&#10;B. Batang&#10;C. Daun&#10;D. Bunga&#10;Kunci Jawaban: A"></textarea></div>
-      <div style="display: flex; justify-content: flex-end;"><button class="btn btn-primary" onclick="processBulkPasteQuestions()">Proses & Simpan Soal</button></div>
+      <div style="display: flex; justify-content: flex-end;"><button class="btn btn-primary" onclick="processBulkPasteQuestions()">Proses & Tambahkan Soal</button></div>
     </div>
   </div>
 
@@ -554,7 +554,7 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V7';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V8';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -1081,7 +1081,6 @@
       }
     }
 
-    // HAPUS REKAP NILAI SISWA TERTENTU
     function deleteStudentResult(resultKey) {
       if (confirm('Yakin ingin menghapus data nilai siswa ini dari rekap?')) {
         const classLevel = document.getElementById('admin-class-select').value;
@@ -1091,7 +1090,6 @@
       }
     }
 
-    // EXPORT REKAP KE EXCEL PER MAPEL (.xlsx)
     function exportExcelResults() {
       if (!latestFirebaseResults || Object.keys(latestFirebaseResults).length === 0) {
         return alert('Belum ada data rekap nilai untuk di-export.');
@@ -1130,7 +1128,6 @@
       XLSX.writeFile(workbook, `Rekap_Nilai_Kelas_${classLevel}_${filenameSuffix}.xlsx`);
     }
 
-    // EXPORT LEMBAR JAWABAN SISWA KE PDF
     function downloadStudentPDF(resultKey) {
       const r = latestFirebaseResults[resultKey];
       if (!r || !r.details) return alert('Data detail jawaban siswa tidak ditemukan.');
@@ -1184,10 +1181,10 @@
         doc.text(`Kunci Jawaban: ${item.correctAnswer}`, 100, yPos);
         
         if (item.isCorrect) {
-          doc.setTextColor(21, 128, 61); // Hijau
+          doc.setTextColor(21, 128, 61);
           doc.text(`[BENAR]`, 170, yPos);
         } else {
-          doc.setTextColor(220, 38, 38); // Merah
+          doc.setTextColor(220, 38, 38);
           doc.text(`[SALAH]`, 170, yPos);
         }
         doc.setTextColor(0, 0, 0);
@@ -1369,7 +1366,7 @@
 
     function openBulkPasteModal() { openModal('modal-bulk-paste'); }
 
-    // PEMROSESAN BULK PASTE DENGAN FORMAT "Kunci Jawaban: A"
+    // PEMROSESAN BULK PASTE DENGAN FITUR APPEND (MENAMBAHKAN TANPA MENGHAPUS SOAL LAMA)
     function processBulkPasteQuestions() {
       const raw = document.getElementById('bulk-paste-textarea').value.trim();
       if (!raw) return alert('Kotak teks masih kosong!');
@@ -1379,6 +1376,8 @@
       const cData = getSelectedClassData(classLevel);
       const subjId = document.getElementById('admin-subject-select').value;
       const subj = cData.subjects.find(s => s.id === subjId);
+
+      if (!subj.questions) subj.questions = [];
 
       let addedCount = 0;
       blocks.forEach(block => {
@@ -1415,7 +1414,6 @@
 
           while(extractedOpts.length < 4) extractedOpts.push('Pilihan ' + (extractedOpts.length + 1));
 
-          if (!subj.questions) subj.questions = [];
           subj.questions.push({
             id: 'q_' + Date.now() + Math.random(),
             text: questionTextParts.join('\n') || lines[0],
@@ -1431,7 +1429,7 @@
       renderQuestionList();
       closeModal('modal-bulk-paste');
       document.getElementById('bulk-paste-textarea').value = '';
-      alert(`Berhasil menambahkan ${addedCount} soal massal ke Cloud!`);
+      alert(`Berhasil menambahkan ${addedCount} soal baru! Total soal sekarang: ${subj.questions.length} soal.`);
     }
 
     // MANAJEMEN SISWA CLOUD
