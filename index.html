@@ -585,8 +585,8 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V17';
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V17';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V18';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V18';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -1404,13 +1404,29 @@
         const qTitle = `Soal #${item.questionNumber}:`;
         
         const splitQuestion = doc.splitTextToSize(item.questionText, contentWidth);
-        const blockHeight = 12 + (splitQuestion.length * 5) + (item.options.length * 5) + 8;
+        
+        // Bungkus teks jawaban & kunci jawaban secara terpisah agar tahu jika multiline
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        const studentAnsLines = doc.splitTextToSize(`Jawaban Siswa: ${item.studentAnswer}`, 82);
+        const correctAnsLines = doc.splitTextToSize(`Kunci Jawaban: ${item.correctAnswer}`, 82);
+        const maxAnsLines = Math.max(studentAnsLines.length, correctAnsLines.length);
+
+        const optionsBlockHeight = item.options.reduce((acc, opt, oIdx) => {
+          const letter = ['A', 'B', 'C', 'D'][oIdx];
+          const splitOpt = doc.splitTextToSize(`   ${letter}. ${opt}`, contentWidth - 5);
+          return acc + (splitOpt.length * 5);
+        }, 0);
+
+        const blockHeight = 12 + (splitQuestion.length * 5) + optionsBlockHeight + (maxAnsLines * 5) + 10;
 
         if (yPos + blockHeight > 280) {
           doc.addPage();
           yPos = 15;
         }
 
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
         doc.text(qTitle, marginLeft, yPos);
         yPos += 5;
 
@@ -1428,12 +1444,13 @@
         });
 
         yPos += 3;
+        
+        // CETAK JAWABAN SISWA DAN KUNCI JAWABAN (Dua Kolom Dinamis Supaya Tidak Bertabrakan)
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9);
         
-        // POSISI X DIATUR TERPISAH SUPAYA TIDAK TUMPANG TINDIH (Kiri: Jawaban Siswa, Tengah: Kunci Jawaban, Kanan: Status Benar/Salah)
-        doc.text(`Jawaban Siswa: ${item.studentAnswer}`, marginLeft, yPos);
-        doc.text(`Kunci Jawaban: ${item.correctAnswer}`, 95, yPos);
+        doc.text(studentAnsLines, marginLeft, yPos);
+        doc.text(correctAnsLines, 102, yPos);
         
         if (item.isCorrect) {
           doc.setTextColor(21, 128, 61);
@@ -1444,7 +1461,8 @@
         }
         doc.setTextColor(0, 0, 0);
 
-        yPos += 5;
+        // Majukan yPos berdasarkan jumlah baris jawaban terpanjang
+        yPos += (maxAnsLines * 5) + 3;
         doc.setLineWidth(0.15);
         doc.line(marginLeft, yPos, 210 - marginRight, yPos);
         yPos += 6;
