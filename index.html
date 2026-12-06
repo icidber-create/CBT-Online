@@ -733,6 +733,7 @@
       initTheme();
       setupGlobalListeners();
       checkExistingSessionOnLoad();
+      checkAutoLoginTeacher();
     }
 
     // MANAJEMEN DARK MODE
@@ -770,6 +771,20 @@
           updateSuperAdminUI();
         }
       });
+    }
+
+    function checkAutoLoginTeacher() {
+      const saved = SafeStorage.get(LOGGED_TEACHER_KEY);
+      if (saved) {
+        try {
+          const session = JSON.parse(saved);
+          if (session && session.username) {
+            currentTeacherSession = session;
+            switchView('view-teacher-dashboard');
+            initTeacherDashboard();
+          }
+        } catch (e) { SafeStorage.remove(LOGGED_TEACHER_KEY); }
+      }
     }
 
     function populateStudentTeacherDropdown() {
@@ -1239,7 +1254,7 @@
     }
 
     // =========================================================================
-    // MANAJEMEN MODE GURU & MULTI-USER (INPUT USERNAME MANUAL)
+    // MANAJEMEN MODE GURU & MULTI-USER
     // =========================================================================
     function openTeacherLoginModal() {
       document.getElementById('login-teacher-username-input').value = '';
@@ -1290,7 +1305,18 @@
           teacherCloudData = {
             settings: { schoolName: 'SDN 3 Sangia Wambulu', examTitle: 'Sumatif Akhir Semester', showScoreToStudent: false, antiCheatEnabled: true },
             classesData: {
-              "5": { students: ['Ahmad Fauzan', 'Aisyah Putri'], subjects: [{ id: 'ipas', name: 'IPAS Kelas 5', token: 'SAS1', duration: 60, startTime: '', endTime: '', questions: [] }] }
+              "5": { 
+                students: [
+                  'Ahmad Fauzan', 'Aisyah Putri', 'Budi Santoso', 'Dewi Lestari', 
+                  'Eko Prasetyo', 'Fitri Handayani', 'Gilang Ramadhan', 'Hasnah', 
+                  'Ibrahim', 'Jusuf', 'Kurniawan', 'Lilis', 'Muhammad', 'Nurul'
+                ], 
+                subjects: [
+                  { id: 'ipas', name: 'IPAS Kelas 5', token: 'SAS1', duration: 60, startTime: '', endTime: '', questions: [] },
+                  { id: 'indonesia', name: 'Bahasa Indonesia Kelas 5', token: 'SAS1', duration: 60, startTime: '', endTime: '', questions: [] },
+                  { id: 'senirupa', name: 'Seni Rupa Kelas 5', token: 'SAS1', duration: 60, startTime: '', endTime: '', questions: [] }
+                ] 
+              }
             }
           };
           db.ref(teacherPath).set(teacherCloudData);
@@ -1570,7 +1596,7 @@
         });
       });
 
-      let html = `<div class="table-wrap"><table><thead><tr><th>No</th><th>Soal</th><th>Benar</th><th>Ketuntasan</th><th>Klasifikasi</th></tr></thead><tbody>`;
+      let html = `<div class="table-wrap"><thead><tr><th>No</th><th>Soal</th><th>Benar</th><th>Ketuntasan</th><th>Klasifikasi</th></tr></thead><tbody>`;
       Object.keys(stats).sort((a,b)=>a-b).forEach(qNum => {
         const s = stats[qNum];
         const pct = Math.round((s.correct / s.total) * 100);
@@ -1820,6 +1846,13 @@
       alert('Pengaturan berhasil disimpan!');
     }
 
+    function switchTeacherTab(tabId, btnEl) {
+      document.querySelectorAll('.teacher-tab').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+      document.querySelectorAll('.tabs .tab-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+    }
+
     function openChangePasswordModal() {
       document.getElementById('new-teacher-pin-input').value = '';
       openModal('modal-change-password');
@@ -1909,65 +1942,6 @@
       db.ref(`teachers_accounts/${username}/pin`).set(newPin).then(() => {
         closeModal('modal-reset-teacher-pin');
         alert('Password guru berhasil direset oleh Super Admin!');
-      });
-    }
-
-    // VERIFIKASI LOGIN GURU MENGGUNAKAN INPUT MANUAL USERNAME
-    function openTeacherLoginModal() {
-      document.getElementById('login-teacher-username-input').value = '';
-      document.getElementById('teacher-pin-input').value = '';
-      openModal('modal-teacher-login');
-    }
-
-    function verifyTeacherLogin() {
-      const usernameInput = document.getElementById('login-teacher-username-input').value.trim().toLowerCase().replace(/^@/, '');
-      const pin = document.getElementById('teacher-pin-input').value;
-
-      if (!usernameInput) return alert('Masukkan username Anda!');
-      const acc = teachersAccounts[usernameInput];
-
-      if (!acc || acc.pin !== pin) {
-        return alert('Username atau Password Guru Salah!');
-      }
-
-      currentTeacherSession = { username: usernameInput, name: acc.name, role: acc.role || 'teacher' };
-      SafeStorage.set(LOGGED_TEACHER_KEY, JSON.stringify(currentTeacherSession));
-      closeModal('modal-teacher-login');
-      switchView('view-teacher-dashboard');
-      initTeacherDashboard();
-    }
-
-    function exitTeacherMode() {
-      currentTeacherSession = null;
-      SafeStorage.remove(LOGGED_TEACHER_KEY);
-      onLoginClassChange();
-      switchView('view-student-login');
-    }
-
-    function initTeacherDashboard() {
-      if (!currentTeacherSession) return;
-      document.getElementById('current-teacher-display').textContent = currentTeacherSession.name;
-      document.getElementById('teacher-role-badge').textContent = currentTeacherSession.role === 'super_admin' ? 'Super Admin Pusat' : 'Guru Pengajar';
-      updateSuperAdminUI();
-
-      const teacherPath = `teachers_data/${currentTeacherSession.username}`;
-      db.ref(teacherPath).on('value', (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
-          teacherCloudData = data;
-          if (!teacherCloudData.settings) {
-            teacherCloudData.settings = { schoolName: 'SDN 3 Sangia Wambulu', examTitle: 'Sumatif Akhir Semester', showScoreToStudent: false, antiCheatEnabled: true };
-          }
-        } else {
-          teacherCloudData = {
-            settings: { schoolName: 'SDN 3 Sangia Wambulu', examTitle: 'Sumatif Akhir Semester', showScoreToStudent: false, antiCheatEnabled: true },
-            classesData: {
-              "5": { students: ['Ahmad Fauzan', 'Aisyah Putri'], subjects: [{ id: 'ipas', name: 'IPAS Kelas 5', token: 'SAS1', duration: 60, startTime: '', endTime: '', questions: [] }] }
-            }
-          };
-          db.ref(teacherPath).set(teacherCloudData);
-        }
-        refreshTeacherUI();
       });
     }
 
