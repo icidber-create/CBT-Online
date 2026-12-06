@@ -333,7 +333,7 @@
           <h2 style="color: var(--primary);">👑 Menu Super Admin Pusat</h2>
           <span class="badge badge-blue">Kelola Akun Guru Lain</span>
         </div>
-        <p style="font-size: 0.88rem; color: var(--text); margin-bottom: 12px;">Anda masuk sebagai Super Admin. Anda dapat mendaftarkan akun guru baru atau mereset PIN guru yang lupa.</p>
+        <p style="font-size: 0.88rem; color: var(--text); margin-bottom: 12px;">Anda masuk sebagai Super Admin. Anda dapat mendaftarkan akun guru baru, mereset PIN, atau menghapus akun guru.</p>
         <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
           <button class="btn btn-primary btn-sm" onclick="openAddTeacherModal()">+ Tambah Akun Guru Baru</button>
           <button class="btn btn-outline btn-sm" onclick="toggleTeacherListTable()">📋 Lihat Daftar Akun Guru</button>
@@ -719,12 +719,12 @@
       };
     })();
 
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V26';
-    const THEME_STORAGE_KEY = 'CBT_THEME_MODE_V26';
-    const LOGGED_TEACHER_KEY = 'CBT_LOGGED_TEACHER_V26';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V27';
+    const THEME_STORAGE_KEY = 'CBT_THEME_MODE_V27';
+    const LOGGED_TEACHER_KEY = 'CBT_LOGGED_TEACHER_V27';
 
     let teachersAccounts = {};
-    let currentTeacherSession = null; // { username, name, role }
+    let currentTeacherSession = null; 
     let teacherCloudData = { classesData: {}, settings: { schoolName: 'SDN 3 Sangia Wambulu', examTitle: 'Sumatif Akhir Semester', showScoreToStudent: false, antiCheatEnabled: true } };
     let examState = { active: false, teacherUsername: '', classLevel: '5', studentName: '', subjectId: '', subjectName: '', questions: [], currentIndex: 0, userAnswers: {}, violations: 0, timerInterval: null, secondsRemaining: 3600, studentSessionKey: '' };
     let latestFirebaseResults = {};
@@ -753,11 +753,9 @@
     }
 
     function setupGlobalListeners() {
-      // 1. Dengar daftar akun guru
       db.ref('teachers_accounts').on('value', (snapshot) => {
         const data = snapshot.val();
         if (!data) {
-          // Buat default Super Admin (Irwan) jika database masih kosong
           const defaultAccounts = {
             irwan: { name: 'Irwan, S.Pd.', pin: '123456', role: 'super_admin' }
           };
@@ -775,7 +773,7 @@
       });
     }
 
-    // GURU LOGIN DROPDOWN UNTUK SISWA
+    // GURU LOGIN DROPDOWN UNTUK SISWA (HANYA MENAMPILKAN NAMA LENGKAP)
     function populateStudentTeacherDropdown() {
       const sel = document.getElementById('login-teacher-select');
       if (!sel) return;
@@ -785,7 +783,7 @@
         const t = teachersAccounts[username];
         const opt = document.createElement('option');
         opt.value = username;
-        opt.textContent = `${t.name} (${username})`;
+        opt.textContent = t.name; // Hanya menampilkan nama lengkap guru saja
         sel.appendChild(opt);
       });
       if (prevVal) sel.value = prevVal;
@@ -796,14 +794,12 @@
       const teacherUsername = document.getElementById('login-teacher-select').value;
       const classLevel = document.getElementById('login-class-select').value;
       if (!teacherUsername) {
-        // Kosongkan opsi siswa & mapel
         document.getElementById('login-student-select').innerHTML = '<option value="">-- Pilih Nama Anda --</option>';
         document.getElementById('login-subject-select').innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
         document.getElementById('login-schedule-info').textContent = '';
         return;
       }
 
-      // Ambil data kelas dari path guru tersebut
       db.ref(`teachers_data/${teacherUsername}/classesData/${classLevel}`).once('value', snapshot => {
         const cData = snapshot.val() || { students: [], subjects: [] };
         
@@ -1093,7 +1089,6 @@
         correct: correctCount, incorrect: total - correctCount, total, score, violations: examState.violations, details: detailedAnswers
       };
 
-      // Simpan ke rekap nilai guru yang bersangkutan
       db.ref(`teachers_data/${examState.teacherUsername}/rekap_nilai/kelas_${examState.classLevel}`).push(resultData);
       db.ref(`teachers_data/${examState.teacherUsername}/live_monitoring/kelas_${examState.classLevel}/${examState.studentSessionKey}`).remove();
 
@@ -1297,7 +1292,6 @@
       document.getElementById('teacher-role-badge').textContent = currentTeacherSession.role === 'super_admin' ? 'Super Admin Pusat' : 'Guru Pengajar';
       updateSuperAdminUI();
 
-      // Dengar data guru ini di Firebase
       const teacherPath = `teachers_data/${currentTeacherSession.username}`;
       db.ref(teacherPath).on('value', (snapshot) => {
         const data = snapshot.val();
@@ -1889,16 +1883,34 @@
       let html = '';
       Object.keys(teachersAccounts).forEach(username => {
         const t = teachersAccounts[username];
+        const isSelf = currentTeacherSession && currentTeacherSession.username === username;
+        
         html += `<tr>
           <td><strong>@${username}</strong></td>
           <td>${escapeHTML(t.name)}</td>
           <td><span class="badge ${t.role==='super_admin'?'badge-blue':'badge-amber'}">${t.role}</span></td>
           <td>
-            <button class="btn btn-outline btn-sm" onclick="promptResetTeacherPin('${username}', '${escapeHTML(t.name)}')">🔄 Reset PIN</button>
+            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+              <button class="btn btn-outline btn-sm" onclick="promptResetTeacherPin('${username}', '${escapeHTML(t.name)}')">🔄 Reset PIN</button>
+              ${isSelf ? '<span style="font-size:0.8rem; color:var(--muted); align-self:center;">(Akun Anda)</span>' : `<button class="btn btn-danger btn-sm" onclick="deleteTeacherAccount('${username}', '${escapeHTML(t.name)}')">🗑️ Hapus</button>`}
+            </div>
           </td>
         </tr>`;
       });
       tbody.innerHTML = html;
+    }
+
+    // FITUR HAPUS AKUN GURU OLEH SUPER ADMIN
+    function deleteTeacherAccount(username, name) {
+      if (confirm(`Yakin ingin menghapus akun guru "${name}" (@${username})? Data soal dan rekap nilai guru tersebut juga akan dihapus dari server.`)) {
+        // Hapus akun dari daftar teachers_accounts
+        db.ref(`teachers_accounts/${username}`).remove().then(() => {
+          // Opsional: Hapus juga data tersimpan guru tersebut di teachers_data
+          db.ref(`teachers_data/${username}`).remove();
+          alert(`Akun guru ${name} berhasil dihapus.`);
+          renderAdminTeachersTable();
+        });
+      }
     }
 
     function promptResetTeacherPin(username, name) {
