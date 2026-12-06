@@ -585,8 +585,8 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V19';
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V19';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V20';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V20';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -1405,11 +1405,11 @@
         
         const splitQuestion = doc.splitTextToSize(item.questionText, contentWidth);
         
-        // Bungkus teks jawaban siswa dan kunci jawaban secara vertikal independen (Lebar max ~80mm per kolom)
+        // Bungkus teks jawaban siswa (lebar 78mm) dan kunci jawaban (lebar 68mm agar aman dari status [BENAR]/[SALAH])
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
-        const studentAnsLines = doc.splitTextToSize(`Jawaban Siswa: ${item.studentAnswer}`, 80);
-        const correctAnsLines = doc.splitTextToSize(`Kunci Jawaban: ${item.correctAnswer}`, 80);
+        const studentAnsLines = doc.splitTextToSize(`Jawaban Siswa: ${item.studentAnswer}`, 78);
+        const correctAnsLines = doc.splitTextToSize(`Kunci Jawaban: ${item.correctAnswer}`, 68);
 
         const optionsBlockHeight = item.options.reduce((acc, opt, oIdx) => {
           const letter = ['A', 'B', 'C', 'D'][oIdx];
@@ -1417,7 +1417,7 @@
           return acc + (splitOpt.length * 5);
         }, 0);
 
-        // Tinggi blok jawaban total bergantung pada mana yang lebih panjang (Jawaban Siswa vs Kunci Jawaban)
+        // Tinggi blok jawaban total bergantung pada kolom mana yang memiliki baris terbanyak
         const answerBlockHeight = Math.max(studentAnsLines.length, correctAnsLines.length) * 5;
         const totalBlockHeight = 12 + (splitQuestion.length * 5) + optionsBlockHeight + answerBlockHeight + 10;
 
@@ -1446,21 +1446,21 @@
 
         yPos += 3;
         
-        // CETAK JAWABAN SISWA (Kiri) DAN KUNCI JAWABAN + STATUS (Kanan) SECARA AMAN TERPISAH
+        // CETAK JAWABAN SISWA (Kiri), KUNCI JAWABAN (Tengah), & STATUS (Kanan) SECARA AMAN TERPISAH
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
         doc.text(studentAnsLines, marginLeft, yPos);
         
-        doc.text(correctAnsLines, 105, yPos);
+        doc.text(correctAnsLines, 102, yPos);
 
         if (item.isCorrect) {
           doc.setFont("helvetica", "bold");
           doc.setTextColor(21, 128, 61);
-          doc.text(`[BENAR]`, 175, yPos);
+          doc.text(`[BENAR]`, 177, yPos);
         } else {
           doc.setFont("helvetica", "bold");
           doc.setTextColor(220, 38, 38);
-          doc.text(`[SALAH]`, 175, yPos);
+          doc.text(`[SALAH]`, 177, yPos);
         }
         doc.setTextColor(0, 0, 0);
 
