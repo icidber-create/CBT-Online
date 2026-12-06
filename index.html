@@ -572,14 +572,14 @@
     Dibuat dan Dikembangkan oleh <strong>Irwan, S.Pd.</strong> &bull; Aplikasi Ujian CBT Sekolah
   </footer>
 
-  <!-- MODAL LOGIN GURU (PILIH AKUN / USERNAME & PASSWORD) -->
+  <!-- MODAL LOGIN GURU (INPUT MANUAL USERNAME & PASSWORD) -->
   <div class="modal-backdrop" id="modal-teacher-login">
     <div class="modal-box" style="max-width: 400px;">
       <h3>🔐 Masuk Mode Guru / Pengawas</h3>
       <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">Silakan masukkan username dan password akun Anda.</p>
       <div class="form-group">
         <label>Masukkan Username</label>
-        <select id="login-teacher-username-select" style="font-weight:600;"></select>
+        <input type="text" id="login-teacher-username-input" placeholder="Contoh: irwan atau husrin" style="text-transform: lowercase;" />
       </div>
       <div class="form-group">
         <label>Masukkan Password</label>
@@ -719,9 +719,9 @@
       };
     })();
 
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V28';
-    const THEME_STORAGE_KEY = 'CBT_THEME_MODE_V28';
-    const LOGGED_TEACHER_KEY = 'CBT_LOGGED_TEACHER_V28';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V29';
+    const THEME_STORAGE_KEY = 'CBT_THEME_MODE_V29';
+    const LOGGED_TEACHER_KEY = 'CBT_LOGGED_TEACHER_V29';
 
     let teachersAccounts = {};
     let currentTeacherSession = null; 
@@ -765,7 +765,6 @@
           teachersAccounts = data;
         }
         populateStudentTeacherDropdown();
-        populateTeacherLoginDropdown();
         if (currentTeacherSession && teachersAccounts[currentTeacherSession.username]) {
           currentTeacherSession.role = teachersAccounts[currentTeacherSession.username].role;
           updateSuperAdminUI();
@@ -1240,37 +1239,26 @@
     }
 
     // =========================================================================
-    // MANAJEMEN MODE GURU & MULTI-USER
+    // MANAJEMEN MODE GURU & MULTI-USER (INPUT USERNAME MANUAL)
     // =========================================================================
-    function populateTeacherLoginDropdown() {
-      const sel = document.getElementById('login-teacher-username-select');
-      if (!sel) return;
-      sel.innerHTML = '';
-      Object.keys(teachersAccounts).forEach(username => {
-        const t = teachersAccounts[username];
-        const opt = document.createElement('option');
-        opt.value = username;
-        opt.textContent = `${t.name} (@${username})`;
-        sel.appendChild(opt);
-      });
-    }
-
     function openTeacherLoginModal() {
-      populateTeacherLoginDropdown();
+      document.getElementById('login-teacher-username-input').value = '';
       document.getElementById('teacher-pin-input').value = '';
       openModal('modal-teacher-login');
     }
 
     function verifyTeacherLogin() {
-      const username = document.getElementById('login-teacher-username-select').value;
+      const usernameInput = document.getElementById('login-teacher-username-input').value.trim().toLowerCase().replace(/^@/, '');
       const pin = document.getElementById('teacher-pin-input').value;
-      const acc = teachersAccounts[username];
+
+      if (!usernameInput) return alert('Masukkan username Anda!');
+      const acc = teachersAccounts[usernameInput];
 
       if (!acc || acc.pin !== pin) {
-        return alert('Password Guru Salah!');
+        return alert('Username atau Password Guru Salah!');
       }
 
-      currentTeacherSession = { username, name: acc.name, role: acc.role || 'teacher' };
+      currentTeacherSession = { username: usernameInput, name: acc.name, role: acc.role || 'teacher' };
       SafeStorage.set(LOGGED_TEACHER_KEY, JSON.stringify(currentTeacherSession));
       closeModal('modal-teacher-login');
       switchView('view-teacher-dashboard');
@@ -1832,7 +1820,6 @@
       alert('Pengaturan berhasil disimpan!');
     }
 
-    // GANTI PASSWORD PRIBADI GURU
     function openChangePasswordModal() {
       document.getElementById('new-teacher-pin-input').value = '';
       openModal('modal-change-password');
@@ -1846,7 +1833,6 @@
       });
     }
 
-    // SUPER ADMIN FUNCTIONS
     function openAddTeacherModal() {
       document.getElementById('new-t-username').value = '';
       document.getElementById('new-t-name').value = '';
@@ -1923,6 +1909,65 @@
       db.ref(`teachers_accounts/${username}/pin`).set(newPin).then(() => {
         closeModal('modal-reset-teacher-pin');
         alert('Password guru berhasil direset oleh Super Admin!');
+      });
+    }
+
+    // VERIFIKASI LOGIN GURU MENGGUNAKAN INPUT MANUAL USERNAME
+    function openTeacherLoginModal() {
+      document.getElementById('login-teacher-username-input').value = '';
+      document.getElementById('teacher-pin-input').value = '';
+      openModal('modal-teacher-login');
+    }
+
+    function verifyTeacherLogin() {
+      const usernameInput = document.getElementById('login-teacher-username-input').value.trim().toLowerCase().replace(/^@/, '');
+      const pin = document.getElementById('teacher-pin-input').value;
+
+      if (!usernameInput) return alert('Masukkan username Anda!');
+      const acc = teachersAccounts[usernameInput];
+
+      if (!acc || acc.pin !== pin) {
+        return alert('Username atau Password Guru Salah!');
+      }
+
+      currentTeacherSession = { username: usernameInput, name: acc.name, role: acc.role || 'teacher' };
+      SafeStorage.set(LOGGED_TEACHER_KEY, JSON.stringify(currentTeacherSession));
+      closeModal('modal-teacher-login');
+      switchView('view-teacher-dashboard');
+      initTeacherDashboard();
+    }
+
+    function exitTeacherMode() {
+      currentTeacherSession = null;
+      SafeStorage.remove(LOGGED_TEACHER_KEY);
+      onLoginClassChange();
+      switchView('view-student-login');
+    }
+
+    function initTeacherDashboard() {
+      if (!currentTeacherSession) return;
+      document.getElementById('current-teacher-display').textContent = currentTeacherSession.name;
+      document.getElementById('teacher-role-badge').textContent = currentTeacherSession.role === 'super_admin' ? 'Super Admin Pusat' : 'Guru Pengajar';
+      updateSuperAdminUI();
+
+      const teacherPath = `teachers_data/${currentTeacherSession.username}`;
+      db.ref(teacherPath).on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          teacherCloudData = data;
+          if (!teacherCloudData.settings) {
+            teacherCloudData.settings = { schoolName: 'SDN 3 Sangia Wambulu', examTitle: 'Sumatif Akhir Semester', showScoreToStudent: false, antiCheatEnabled: true };
+          }
+        } else {
+          teacherCloudData = {
+            settings: { schoolName: 'SDN 3 Sangia Wambulu', examTitle: 'Sumatif Akhir Semester', showScoreToStudent: false, antiCheatEnabled: true },
+            classesData: {
+              "5": { students: ['Ahmad Fauzan', 'Aisyah Putri'], subjects: [{ id: 'ipas', name: 'IPAS Kelas 5', token: 'SAS1', duration: 60, startTime: '', endTime: '', questions: [] }] }
+            }
+          };
+          db.ref(teacherPath).set(teacherCloudData);
+        }
+        refreshTeacherUI();
       });
     }
 
