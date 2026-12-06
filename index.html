@@ -585,8 +585,8 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V16';
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V16';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V17';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V17';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -1403,9 +1403,8 @@
         doc.setFontSize(10);
         const qTitle = `Soal #${item.questionNumber}:`;
         
-        // Estimasi tinggi blok soal ini untuk cek halaman baru
         const splitQuestion = doc.splitTextToSize(item.questionText, contentWidth);
-        const blockHeight = 10 + (splitQuestion.length * 5) + (item.options.length * 5) + 8;
+        const blockHeight = 12 + (splitQuestion.length * 5) + (item.options.length * 5) + 8;
 
         if (yPos + blockHeight > 280) {
           doc.addPage();
@@ -1428,11 +1427,13 @@
           yPos += (splitOpt.length * 5);
         });
 
-        yPos += 2;
+        yPos += 3;
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9);
+        
+        // POSISI X DIATUR TERPISAH SUPAYA TIDAK TUMPANG TINDIH (Kiri: Jawaban Siswa, Tengah: Kunci Jawaban, Kanan: Status Benar/Salah)
         doc.text(`Jawaban Siswa: ${item.studentAnswer}`, marginLeft, yPos);
-        doc.text(`Kunci Jawaban: ${item.correctAnswer}`, 105, yPos);
+        doc.text(`Kunci Jawaban: ${item.correctAnswer}`, 95, yPos);
         
         if (item.isCorrect) {
           doc.setTextColor(21, 128, 61);
