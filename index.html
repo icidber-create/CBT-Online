@@ -585,7 +585,7 @@
       };
     })();
 
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V23';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V24';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -722,6 +722,7 @@
       if (serverData.locked) {
         document.getElementById('cheat-count-display').textContent = examState.violations;
         document.getElementById('cheat-overlay').style.display = 'flex';
+        playAlarmSound();
       } else {
         switchView('view-student-exam');
         document.getElementById('header-actions').classList.add('hidden');
@@ -779,13 +780,43 @@
       return arr;
     }
 
+    // AUDIO ALARM (BIP PERINGATAN PELANGGARAN)
+    function playAlarmSound() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let beepCount = 0;
+        const interval = setInterval(() => {
+          if (beepCount >= 4) {
+            clearInterval(interval);
+            return;
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime); // Nada tinggi peringatan
+          gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.3);
+          beepCount++;
+        }, 400);
+      } catch (e) {
+        console.log('Audio Context error:', e);
+      }
+    }
+
     function speakCurrentQuestion() {
       if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
+      window.speechSynthesis.cancel(); // Hentikan suara sebelumnya seketika
+
       const q = examState.questions[examState.currentIndex];
       let text = `Soal nomor ${examState.currentIndex + 1}. ${q.text}. `;
       q.options.forEach((opt, idx) => { text += `Pilihan ${['A','B','C','D'][idx]}, ${opt.text}. `; });
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'id-ID';
+      window.speechSynthesis.speak(utterance);
     }
 
     function startStudentExam() {
@@ -872,6 +903,7 @@
     }
 
     function renderExamQuestion(index) {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel(); // Otomatis hentikan suara saat ganti soal
       examState.currentIndex = index;
       const q = examState.questions[index];
       document.getElementById('q-current-num').textContent = index + 1;
@@ -1045,6 +1077,7 @@
       document.getElementById('exam-violation-badge').textContent = `Pelanggaran: ${examState.violations}`;
       document.getElementById('cheat-count-display').textContent = examState.violations;
       document.getElementById('cheat-overlay').style.display = 'flex';
+      playAlarmSound(); // Bunyikan alarm suara peringatan
       saveSessionLocal();
 
       db.ref(`live_monitoring/kelas_${examState.classLevel}/${examState.studentSessionKey}`).update({
