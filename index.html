@@ -462,11 +462,11 @@
       <!-- TAB 5: PENGATURAN UMUM -->
       <div id="tab-settings" class="teacher-tab hidden">
         <div class="card">
-          <div class="card-header"><h2>Pengaturan Umum Ujian (Perangkat Ini)</h2></div>
+          <div class="card-header"><h2>Pengaturan Umum Ujian (Tersinkron di Cloud)</h2></div>
           <div class="grid-2">
             <div class="form-group"><label>Nama Sekolah</label><input type="text" id="set-school-name" /></div>
             <div class="form-group"><label>Judul Ujian</label><input type="text" id="set-exam-title" /></div>
-            <div class="form-group"><label>PIN Guru (Privat di HP/Laptop Ini)</label><input type="text" id="set-pin" /></div>
+            <div class="form-group"><label>PIN Guru (Berlaku di Semua Perangkat)</label><input type="text" id="set-pin" /></div>
           </div>
           <div style="margin: 14px 0; padding: 14px; background: #f8fafc; border-radius: 10px;">
             <label style="display: flex; gap: 10px; cursor: pointer; margin-bottom: 8px;">
@@ -476,7 +476,7 @@
               <input type="checkbox" id="set-anticheat" /> Aktifkan Alarm Anti-Curang
             </label>
           </div>
-          <button class="btn btn-primary" onclick="saveSettings()">💾 Simpan Pengaturan Umum</button>
+          <button class="btn btn-primary" onclick="saveSettings()">💾 Simpan Pengaturan Umum ke Cloud</button>
         </div>
       </div>
     </section>
@@ -491,7 +491,7 @@
   <div class="modal-backdrop" id="modal-teacher-login">
     <div class="modal-box" style="max-width: 380px;">
       <h3>🔐 Masuk Mode Guru</h3>
-      <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">Masukkan PIN Guru perangkat ini (Default: <strong>123456</strong>)</p>
+      <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;" id="teacher-login-hint">Masukkan PIN Guru (Default: <strong>123456</strong>)</p>
       <div class="form-group"><input type="password" id="teacher-pin-input" placeholder="PIN Guru..." /></div>
       <div style="display: flex; justify-content: flex-end; gap: 8px;">
         <button class="btn btn-outline" onclick="closeModal('modal-teacher-login')">Batal</button>
@@ -585,8 +585,7 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V21';
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V21';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V22';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -596,22 +595,11 @@
       antiCheatEnabled: true
     };
 
-    let appSettings = loadSettings();
-    function loadSettings() {
-      const raw = SafeStorage.get(SETTINGS_STORAGE_KEY);
-      if (raw) { try { return JSON.parse(raw); } catch (e) {} }
-      return JSON.parse(JSON.stringify(defaultSettings));
-    }
-    function saveSettingsLocal() {
-      SafeStorage.set(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
-      refreshUIHeaders();
-    }
-
-    let cloudData = { classesData: {} };
+    let appSettings = JSON.parse(JSON.stringify(defaultSettings));
+    let cloudData = { classesData: {}, settings: defaultSettings };
     let examState = { active: false, classLevel: '5', studentName: '', subjectId: '', subjectName: '', questions: [], currentIndex: 0, userAnswers: {}, violations: 0, timerInterval: null, secondsRemaining: 3600, studentSessionKey: '' };
 
     function initApp() {
-      refreshUIHeaders();
       setupCloudListener();
       setupAntiCheatListeners();
       checkExistingSessionOnLoad();
@@ -627,8 +615,12 @@
         const data = snapshot.val();
         if (data) {
           cloudData = data;
+          if (data.settings) {
+            appSettings = data.settings;
+          }
         } else {
           cloudData = {
+            settings: defaultSettings,
             classesData: {
               "5": { 
                 students: ['Ahmad Fauzan', 'Aisyah Putri'], 
@@ -637,7 +629,9 @@
             }
           };
           db.ref('cloud_database').set(cloudData);
+          appSettings = defaultSettings;
         }
+        refreshUIHeaders();
         onLoginClassChange();
         if (!document.getElementById('view-teacher-dashboard').classList.contains('hidden')) {
           loadTeacherDashboardData();
@@ -646,6 +640,7 @@
     }
 
     function saveCloudData() {
+      cloudData.settings = appSettings;
       db.ref('cloud_database').set(cloudData);
     }
 
@@ -1012,8 +1007,7 @@
 
       document.getElementById('finish-student-name').textContent = examState.studentName;
       
-      const currentSettings = loadSettings();
-      const showScore = currentSettings.showScoreToStudent === true;
+      const showScore = appSettings.showScoreToStudent === true;
 
       if (showScore) {
         document.getElementById('finish-score-box').classList.remove('hidden');
@@ -1106,7 +1100,11 @@
     }
 
     // MODE GURU
-    function openTeacherLoginModal() { document.getElementById('teacher-pin-input').value = ''; openModal('modal-teacher-login'); }
+    function openTeacherLoginModal() { 
+      document.getElementById('teacher-pin-input').value = ''; 
+      document.getElementById('teacher-login-hint').innerHTML = `Masukkan PIN Guru yang berlaku: <strong>${appSettings.pin}</strong>`;
+      openModal('modal-teacher-login'); 
+    }
     function verifyTeacherLogin() {
       if (document.getElementById('teacher-pin-input').value === appSettings.pin) { closeModal('modal-teacher-login'); switchView('view-teacher-dashboard'); loadTeacherDashboardData(); }
       else alert('PIN Salah!');
@@ -1751,13 +1749,14 @@
     }
 
     function saveSettings() {
-      appSettings.schoolName = document.getElementById('set-school-name').value;
-      appSettings.examTitle = document.getElementById('set-exam-title').value;
-      appSettings.pin = document.getElementById('set-pin').value;
+      appSettings.schoolName = document.getElementById('set-school-name').value.trim() || defaultSettings.schoolName;
+      appSettings.examTitle = document.getElementById('set-exam-title').value.trim() || defaultSettings.examTitle;
+      appSettings.pin = document.getElementById('set-pin').value.trim() || '123456';
       appSettings.showScoreToStudent = document.getElementById('set-show-score').checked;
       appSettings.antiCheatEnabled = document.getElementById('set-anticheat').checked;
-      saveSettingsLocal(); 
-      alert('Pengaturan umum berhasil disimpan di perangkat ini!');
+      
+      saveCloudData(); 
+      alert('Pengaturan umum berhasil disimpan dan disinkronkan ke Cloud Firebase!');
     }
 
     function switchView(id) {
