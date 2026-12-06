@@ -585,8 +585,8 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V20';
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V20';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V21';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V21';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -1405,11 +1405,11 @@
         
         const splitQuestion = doc.splitTextToSize(item.questionText, contentWidth);
         
-        // Bungkus teks jawaban siswa (lebar 78mm) dan kunci jawaban (lebar 68mm agar aman dari status [BENAR]/[SALAH])
+        // Bungkus teks jawaban siswa dan kunci jawaban secara independen (Lebar penuh 180mm agar leluasa)
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
-        const studentAnsLines = doc.splitTextToSize(`Jawaban Siswa: ${item.studentAnswer}`, 78);
-        const correctAnsLines = doc.splitTextToSize(`Kunci Jawaban: ${item.correctAnswer}`, 68);
+        const studentAnsLines = doc.splitTextToSize(`Jawaban Siswa: ${item.studentAnswer}`, contentWidth);
+        const correctAnsLines = doc.splitTextToSize(`Kunci Jawaban: ${item.correctAnswer}`, contentWidth);
 
         const optionsBlockHeight = item.options.reduce((acc, opt, oIdx) => {
           const letter = ['A', 'B', 'C', 'D'][oIdx];
@@ -1417,9 +1417,9 @@
           return acc + (splitOpt.length * 5);
         }, 0);
 
-        // Tinggi blok jawaban total bergantung pada kolom mana yang memiliki baris terbanyak
-        const answerBlockHeight = Math.max(studentAnsLines.length, correctAnsLines.length) * 5;
-        const totalBlockHeight = 12 + (splitQuestion.length * 5) + optionsBlockHeight + answerBlockHeight + 10;
+        // Susun vertikal 3 bagian terpisah: Jawaban Siswa, Kunci Jawaban, dan Status (Benar/Salah)
+        const totalAnswerBlockHeight = (studentAnsLines.length * 5) + (correctAnsLines.length * 5) + 10;
+        const totalBlockHeight = 12 + (splitQuestion.length * 5) + optionsBlockHeight + totalAnswerBlockHeight + 8;
 
         if (yPos + totalBlockHeight > 280) {
           doc.addPage();
@@ -1446,26 +1446,26 @@
 
         yPos += 3;
         
-        // CETAK JAWABAN SISWA (Kiri), KUNCI JAWABAN (Tengah), & STATUS (Kanan) SECARA AMAN TERPISAH
+        // CETAK SECARA VERTICAL TERPISAH: Baris 1 (Jawaban Siswa), Baris 2 (Kunci Jawaban), Baris 3 (Status)
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
         doc.text(studentAnsLines, marginLeft, yPos);
-        
-        doc.text(correctAnsLines, 102, yPos);
+        yPos += (studentAnsLines.length * 5) + 2;
+
+        doc.text(correctAnsLines, marginLeft, yPos);
 
         if (item.isCorrect) {
           doc.setFont("helvetica", "bold");
           doc.setTextColor(21, 128, 61);
-          doc.text(`[BENAR]`, 177, yPos);
+          doc.text(`[BENAR]`, 175, yPos);
         } else {
           doc.setFont("helvetica", "bold");
           doc.setTextColor(220, 38, 38);
-          doc.text(`[SALAH]`, 177, yPos);
+          doc.text(`[SALAH]`, 175, yPos);
         }
         doc.setTextColor(0, 0, 0);
 
-        // Majukan yPos secara aman berdasarkan tinggi blok jawaban
-        yPos += answerBlockHeight + 4;
+        yPos += (correctAnsLines.length * 5) + 4;
         doc.setLineWidth(0.15);
         doc.line(marginLeft, yPos, 210 - marginRight, yPos);
         yPos += 6;
