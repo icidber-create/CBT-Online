@@ -194,7 +194,6 @@
             <select id="login-subject-select">
               <option value="">-- Pilih Mata Pelajaran --</option>
             </select>
-            <!-- Token disembunyikan dari layar siswa sesuai permintaan, hanya menampilkan Durasi & Jadwal -->
             <small id="login-schedule-info" style="color: var(--muted); display: block; margin-top: 4px;"></small>
           </div>
           <div class="form-group">
@@ -586,8 +585,8 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V15';
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V15';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V16';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V16';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -765,7 +764,6 @@
       const subj = cData.subjects.find(s => s.id === subjectId);
       if (!subj) { infoEl.textContent = ''; return; }
 
-      // TOKEN DISEMBUNYIKAN DI SINI (Hanya Durasi & Jadwal yang ditampilkan ke siswa)
       let text = `⏱️ Durasi: ${subj.duration || 60} Menit | `;
       if (subj.startTime || subj.endTime) {
         text += '🕒 Jadwal: ';
@@ -1372,66 +1370,83 @@
       if (!r || !r.details) return alert('Data detail jawaban siswa tidak ditemukan.');
 
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF();
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
 
+      const marginLeft = 15;
+      const marginRight = 15;
+      const contentWidth = 210 - (marginLeft + marginRight); // 180 mm
+
+      // Header Kop Surat
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(16);
-      doc.text(appSettings.schoolName, 14, 15);
+      doc.setFontSize(14);
+      doc.text(appSettings.schoolName, marginLeft, 15);
       
-      doc.setFontSize(12);
-      doc.text(`LEMBAR JAWABAN SISWA - ${appSettings.examTitle.toUpperCase()}`, 14, 23);
+      doc.setFontSize(11);
+      doc.text(`LEMBAR JAWABAN SISWA - ${appSettings.examTitle.toUpperCase()}`, marginLeft, 22);
 
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      doc.text(`Nama Siswa : ${r.studentName}`, 14, 32);
-      doc.text(`Mata Pelajaran : ${r.subjectName}`, 14, 38);
-      doc.text(`Waktu Kumpul : ${r.timestamp}`, 14, 44);
-      doc.text(`Nilai Akhir : ${r.score} (Benar: ${r.correct}, Salah: ${r.incorrect})`, 120, 32);
-      doc.text(`Pelanggaran : ${r.violations} kali`, 120, 38);
+      doc.setFontSize(9);
+      doc.text(`Nama Siswa : ${r.studentName}`, marginLeft, 29);
+      doc.text(`Mata Pelajaran : ${r.subjectName}`, marginLeft, 34);
+      doc.text(`Waktu Kumpul : ${r.timestamp}`, marginLeft, 39);
 
-      doc.setLineWidth(0.5);
-      doc.line(14, 48, 196, 48);
+      doc.text(`Nilai Akhir : ${r.score} (Benar: ${r.correct}, Salah: ${r.incorrect})`, 130, 29);
+      doc.text(`Pelanggaran : ${r.violations} kali`, 130, 34);
 
-      let yPos = 56;
+      doc.setLineWidth(0.4);
+      doc.line(marginLeft, 43, 210 - marginRight, 43);
+
+      let yPos = 50;
+
       r.details.forEach(item => {
-        if (yPos > 270) {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        const qTitle = `Soal #${item.questionNumber}:`;
+        
+        // Estimasi tinggi blok soal ini untuk cek halaman baru
+        const splitQuestion = doc.splitTextToSize(item.questionText, contentWidth);
+        const blockHeight = 10 + (splitQuestion.length * 5) + (item.options.length * 5) + 8;
+
+        if (yPos + blockHeight > 280) {
           doc.addPage();
-          yPos = 20;
+          yPos = 15;
         }
 
-        doc.setFont("helvetica", "bold");
-        doc.text(`Soal #${item.questionNumber}:`, 14, yPos);
-        yPos += 6;
+        doc.text(qTitle, marginLeft, yPos);
+        yPos += 5;
 
         doc.setFont("helvetica", "normal");
-        const splitQuestion = doc.splitTextToSize(item.questionText, 180);
-        doc.text(splitQuestion, 14, yPos);
-        yPos += (splitQuestion.length * 5) + 2;
+        doc.text(splitQuestion, marginLeft, yPos);
+        yPos += (splitQuestion.length * 5) + 3;
 
+        // Opsi Jawaban
         item.options.forEach((opt, oIdx) => {
           const letter = ['A', 'B', 'C', 'D'][oIdx];
-          doc.text(`   ${letter}. ${opt}`, 14, yPos);
-          yPos += 5;
+          const optText = `   ${letter}. ${opt}`;
+          const splitOpt = doc.splitTextToSize(optText, contentWidth - 5);
+          doc.text(splitOpt, marginLeft, yPos);
+          yPos += (splitOpt.length * 5);
         });
 
         yPos += 2;
         doc.setFont("helvetica", "bold");
-        doc.text(`Jawaban Siswa: ${item.studentAnswer}`, 14, yPos);
-        doc.text(`Kunci Jawaban: ${item.correctAnswer}`, 100, yPos);
+        doc.setFontSize(9);
+        doc.text(`Jawaban Siswa: ${item.studentAnswer}`, marginLeft, yPos);
+        doc.text(`Kunci Jawaban: ${item.correctAnswer}`, 105, yPos);
         
         if (item.isCorrect) {
           doc.setTextColor(21, 128, 61);
-          doc.text(`[BENAR]`, 170, yPos);
+          doc.text(`[BENAR]`, 175, yPos);
         } else {
           doc.setTextColor(220, 38, 38);
-          doc.text(`[SALAH]`, 170, yPos);
+          doc.text(`[SALAH]`, 175, yPos);
         }
         doc.setTextColor(0, 0, 0);
 
-        yPos += 8;
-        doc.setLineWidth(0.2);
-        doc.line(14, yPos - 3, 196, yPos - 3);
-        yPos += 4;
+        yPos += 5;
+        doc.setLineWidth(0.15);
+        doc.line(marginLeft, yPos, 210 - marginRight, yPos);
+        yPos += 6;
       });
 
       doc.save(`Jawaban_${r.studentName}_${r.subjectName}.pdf`.replace(/\s+/g, '_'));
