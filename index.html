@@ -194,11 +194,12 @@
             <select id="login-subject-select">
               <option value="">-- Pilih Mata Pelajaran --</option>
             </select>
+            <!-- Token disembunyikan dari layar siswa sesuai permintaan, hanya menampilkan Durasi & Jadwal -->
             <small id="login-schedule-info" style="color: var(--muted); display: block; margin-top: 4px;"></small>
           </div>
           <div class="form-group">
-            <label for="login-token-input">Token Ujian (Sesuai Mapel)</label>
-            <input type="text" id="login-token-input" placeholder="Contoh: SAS1" style="text-transform: uppercase;" />
+            <label for="login-token-input">Token Ujian (Dari Pengawas / Guru)</label>
+            <input type="text" id="login-token-input" placeholder="Masukkan token rahasia..." style="text-transform: uppercase;" />
           </div>
           <button class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="startStudentExam()">
             🚀 Mulai Mengerjakan Ujian
@@ -272,7 +273,7 @@
         </div>
 
         <div id="finish-hidden-box" class="alert-info" style="text-align: left;">
-          🔒 Nilai disembunyikan sesuai pengaturan pengawas.
+          🔒 Nilai disembunyikan sesuai pengaturan pengawas. Silakan menunggu informasi dari guru.
         </div>
         <button class="btn btn-primary" onclick="returnToLogin()">Kembali ke Halaman Awal</button>
       </div>
@@ -333,7 +334,7 @@
             <h3 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--secondary);">⚙️ Pengaturan Khusus Mata Pelajaran Ini</h3>
             <div class="grid-2" style="margin-bottom: 12px;">
               <div class="form-group" style="margin-bottom: 0;">
-                <label>Token Ujian Mapel Ini</label>
+                <label>Token Ujian Mapel Ini (Rahasia untuk Siswa)</label>
                 <input type="text" id="subj-token-input" placeholder="Contoh: SAS1, BHS1" style="text-transform:uppercase;" />
               </div>
               <div class="form-group" style="margin-bottom: 0;">
@@ -585,14 +586,14 @@
       };
     })();
 
-    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V13';
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V13';
+    const SETTINGS_STORAGE_KEY = 'CBT_SETTINGS_LOCAL_PIN_V15';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V15';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
       examTitle: 'Sumatif Akhir Semester',
       pin: '123456',
-      showScoreToStudent: true,
+      showScoreToStudent: false,
       antiCheatEnabled: true
     };
 
@@ -764,7 +765,8 @@
       const subj = cData.subjects.find(s => s.id === subjectId);
       if (!subj) { infoEl.textContent = ''; return; }
 
-      let text = `🔑 Token: ${subj.token || 'SAS1'} | ⏱️ Durasi: ${subj.duration || 60} Menit | `;
+      // TOKEN DISEMBUNYIKAN DI SINI (Hanya Durasi & Jadwal yang ditampilkan ke siswa)
+      let text = `⏱️ Durasi: ${subj.duration || 60} Menit | `;
       if (subj.startTime || subj.endTime) {
         text += '🕒 Jadwal: ';
         if (subj.startTime) text += `Mulai: ${new Date(subj.startTime).toLocaleString('id-ID')} `;
@@ -805,13 +807,11 @@
       const subjectObj = cData.subjects.find(s => s.id === subjectId);
       if (!subjectObj || !subjectObj.questions || subjectObj.questions.length === 0) return alert('Belum ada soal pada mapel ini.');
 
-      // Validasi Token Mapel
       const requiredToken = (subjectObj.token || 'SAS1').trim().toUpperCase();
       if (tokenInput !== requiredToken) {
         return alert('Token salah!');
       }
 
-      // Validasi Jadwal Ujian
       const now = new Date().getTime();
       if (subjectObj.startTime) {
         const startMs = new Date(subjectObj.startTime).getTime();
@@ -1014,9 +1014,10 @@
 
       document.getElementById('finish-student-name').textContent = examState.studentName;
       
-      // Muat ulang pengaturan terbaru untuk memastikan opsi tampil nilai terbaca akurat
       const currentSettings = loadSettings();
-      if (currentSettings.showScoreToStudent) {
+      const showScore = currentSettings.showScoreToStudent === true;
+
+      if (showScore) {
         document.getElementById('finish-score-box').classList.remove('hidden');
         document.getElementById('finish-hidden-box').classList.add('hidden');
         document.getElementById('finish-score-value').textContent = score;
@@ -1151,8 +1152,8 @@
       document.getElementById('set-school-name').value = appSettings.schoolName;
       document.getElementById('set-exam-title').value = appSettings.examTitle;
       document.getElementById('set-pin').value = appSettings.pin;
-      document.getElementById('set-show-score').checked = appSettings.showScoreToStudent;
-      document.getElementById('set-anticheat').checked = appSettings.antiCheatEnabled;
+      document.getElementById('set-show-score').checked = !!appSettings.showScoreToStudent;
+      document.getElementById('set-anticheat').checked = !!appSettings.antiCheatEnabled;
     }
 
     function onAdminSubjectChange() {
