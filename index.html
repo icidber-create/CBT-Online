@@ -32,9 +32,34 @@
       --border: #cbd5e1;
       --radius: 12px;
       --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      --tab-bg: #e2e8f0;
+      --input-bg: #ffffff;
+      --card-alt: #fafafa;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    [data-theme="dark"] {
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: #1e3a8a;
+      --secondary: #f8fafc;
+      --success: #22c55e;
+      --success-soft: #064e3b;
+      --danger: #ef4444;
+      --danger-soft: #7f1d1d;
+      --warning: #f59e0b;
+      --warning-soft: #78350f;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      --tab-bg: #334155;
+      --input-bg: #0f172a;
+      --card-alt: #111827;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; transition: background-color 0.2s ease, color 0.2s ease; }
     body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; line-height: 1.5; }
 
     header {
@@ -44,8 +69,10 @@
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-icon { width: 40px; height: 40px; background: rgba(255, 255, 255, 0.2); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; }
-    .brand-title h1 { font-size: 1.1rem; font-weight: 700; }
-    .brand-title p { font-size: 0.8rem; opacity: 0.9; }
+    .brand-title h1 { font-size: 1.1rem; font-weight: 700; color: #fff; }
+    .brand-title p { font-size: 0.8rem; opacity: 0.9; color: #fff; }
+
+    .header-controls { display: flex; align-items: center; gap: 8px; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px;
@@ -53,31 +80,31 @@
     }
     .btn:active { transform: scale(0.98); }
     .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:hover { opacity: 0.9; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
-    .btn-outline:hover { background: #f8fafc; }
-    .btn-light { background: #fff; color: var(--primary); }
+    .btn-outline:hover { background: var(--border); }
+    .btn-light { background: #fff; color: #1d4ed8; }
     .btn-sm { padding: 6px 12px; font-size: 0.82rem; }
 
     .container { width: 100%; max-width: 1100px; margin: 24px auto; padding: 0 16px; flex: 1; }
-    .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; margin-bottom: 20px; border: 1px solid #e2e8f0; }
-    .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; }
+    .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; margin-bottom: 20px; border: 1px solid var(--border); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
     .card-header h2 { font-size: 1.15rem; color: var(--secondary); }
 
     .form-group { margin-bottom: 14px; }
     label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; color: var(--secondary); }
     input[type="text"], input[type="password"], input[type="number"], input[type="datetime-local"], select, textarea {
-      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.95rem; color: var(--text); background: #fff;
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.95rem; color: var(--text); background: var(--input-bg);
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); }
 
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; background: #e2e8f0; padding: 6px; border-radius: 10px; }
-    .tab-btn { flex: 1; min-width: 130px; padding: 10px 14px; border: none; border-radius: 8px; background: transparent; font-weight: 600; font-size: 0.88rem; color: var(--muted); cursor: pointer; }
-    .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; background: var(--tab-bg); padding: 6px; border-radius: 10px; }
+    .tab-btn { flex: 1; min-width: 120px; padding: 10px 12px; border: none; border-radius: 8px; background: transparent; font-weight: 600; font-size: 0.85rem; color: var(--muted); cursor: pointer; text-align: center; }
+    .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
 
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .badge-blue { background: var(--primary-soft); color: var(--primary); }
@@ -87,30 +114,30 @@
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
-    th { background: #f8fafc; font-weight: 700; color: var(--secondary); }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); color: var(--text); }
+    th { background: var(--tab-bg); font-weight: 700; color: var(--secondary); }
 
     .exam-layout { display: grid; grid-template-columns: 1fr 270px; gap: 20px; align-items: start; }
     @media (max-width: 820px) { .exam-layout { grid-template-columns: 1fr; } }
 
     .exam-topbar {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-      background: var(--primary-soft); padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid #bfdbfe;
+      background: var(--primary-soft); padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid var(--border);
     }
     .timer-box { background: var(--secondary); color: #fff; padding: 6px 14px; border-radius: 8px; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 1rem; }
-    .question-text { font-size: 1.08rem; font-weight: 500; margin-bottom: 16px; white-space: pre-line; }
+    .question-text { font-size: 1.08rem; font-weight: 500; margin-bottom: 16px; white-space: pre-line; color: var(--text); }
     .question-img { max-width: 100%; max-height: 300px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 16px; display: block; }
 
     .option-item {
-      display: flex; align-items: flex-start; gap: 12px; padding: 13px 16px; border: 2px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px; cursor: pointer; background: #fff;
+      display: flex; align-items: flex-start; gap: 12px; padding: 13px 16px; border: 2px solid var(--border); border-radius: 10px; margin-bottom: 10px; cursor: pointer; background: var(--card);
     }
-    .option-item:hover { border-color: #93c5fd; background: #f8fafc; }
+    .option-item:hover { border-color: var(--primary); opacity: 0.95; }
     .option-item.selected { border-color: var(--primary); background: var(--primary-soft); }
-    .option-letter { width: 30px; height: 30px; border-radius: 50%; background: #e2e8f0; color: var(--secondary); font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .option-letter { width: 30px; height: 30px; border-radius: 50%; background: var(--tab-bg); color: var(--secondary); font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .option-item.selected .option-letter { background: var(--primary); color: #fff; }
 
     .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-    .nav-num { aspect-ratio: 1; border: 1.5px solid var(--border); border-radius: 8px; background: #fff; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .nav-num { aspect-ratio: 1; border: 1.5px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
     .nav-num.answered { background: var(--success); color: #fff; border-color: var(--success); }
     .nav-num.current { outline: 3px solid var(--primary); border-color: var(--primary); }
 
@@ -118,20 +145,20 @@
       position: fixed; inset: 0; background: rgba(153, 27, 27, 0.96); color: #fff; z-index: 9999;
       display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
     }
-    .cheat-box { background: #fff; color: var(--secondary); max-width: 440px; width: 100%; padding: 28px; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+    .cheat-box { background: var(--card); color: var(--text); max-width: 440px; width: 100%; padding: 28px; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
-    .modal-box { background: #fff; border-radius: 14px; max-width: 580px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 15px 35px rgba(0,0,0,0.25); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
+    .modal-box { background: var(--card); color: var(--text); border-radius: 14px; max-width: 580px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 15px 35px rgba(0,0,0,0.25); border: 1px solid var(--border); }
 
     .hidden { display: none !important; }
-    .question-card-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #fafafa; }
+    .question-card-item { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: var(--card-alt); }
     .thumb-preview { max-height: 90px; border-radius: 6px; border: 1px solid var(--border); margin-top: 8px; }
-    .alert-info { background: var(--primary-soft); border-left: 4px solid var(--primary); padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 14px; }
+    .alert-info { background: var(--primary-soft); border-left: 4px solid var(--primary); padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 14px; color: var(--text); }
 
-    footer { text-align: center; padding: 16px; font-size: 0.85rem; color: var(--muted); border-top: 1px solid #e2e8f0; background: #fff; margin-top: auto; }
+    footer { text-align: center; padding: 16px; font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--border); background: var(--card); margin-top: auto; }
   </style>
 </head>
-<body>
+<body data-theme="light">
 
   <!-- HEADER -->
   <header>
@@ -142,8 +169,11 @@
         <p id="header-exam-title">Aplikasi Ujian Berbasis Komputer (Cloud Firebase)</p>
       </div>
     </div>
-    <div id="header-actions">
-      <button class="btn btn-light btn-sm" onclick="openTeacherLoginModal()">🔐 Mode Guru</button>
+    <div class="header-controls">
+      <button class="btn btn-light btn-sm" id="theme-toggle-btn" onclick="toggleDarkMode()" title="Ganti Tema Terang/Gelap">🌙 Mode Gelap</button>
+      <div id="header-actions">
+        <button class="btn btn-light btn-sm" onclick="openTeacherLoginModal()">🔐 Mode Guru</button>
+      </div>
     </div>
   </header>
 
@@ -266,7 +296,7 @@
         <h2 style="margin-bottom: 8px;">Ujian Telah Selesai!</h2>
         <p style="color: var(--muted); margin-bottom: 18px;">Terima kasih, <strong id="finish-student-name">Siswa</strong>. Nilai Anda telah dikirim ke database online.</p>
 
-        <div id="finish-score-box" class="hidden" style="background: var(--success-soft); border: 1px solid #86efac; padding: 18px; border-radius: 12px; margin-bottom: 18px;">
+        <div id="finish-score-box" class="hidden" style="background: var(--success-soft); border: 1px solid var(--border); padding: 18px; border-radius: 12px; margin-bottom: 18px;">
           <div style="font-size: 0.9rem; color: var(--success); font-weight: 600;">NILAI AKHIR ANDA</div>
           <div id="finish-score-value" style="font-size: 2.6rem; font-weight: 800; color: var(--success);">100</div>
         </div>
@@ -288,7 +318,7 @@
         <button class="btn btn-danger btn-sm" onclick="exitTeacherMode()">Keluar Mode Guru</button>
       </div>
 
-      <div class="card" style="background: #f8fafc; padding: 14px 20px;">
+      <div class="card" style="background: var(--card-alt); padding: 14px 20px;">
         <div class="form-group" style="margin-bottom: 0;">
           <label>Pilih Tingkat Kelas yang Ingin Dikelola:</label>
           <select id="admin-class-select" onchange="onAdminClassChange()">
@@ -303,11 +333,12 @@
       </div>
 
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchTeacherTab('tab-questions', this)">📚 Bank Soal & Pengaturan Mapel</button>
-        <button class="tab-btn" onclick="switchTeacherTab('tab-students', this)">🧑‍🎓 Data Siswa</button>
-        <button class="tab-btn" onclick="switchTeacherTab('tab-live-monitor', this)" style="background: var(--primary-soft); color: var(--primary);">👀 Live Monitoring</button>
-        <button class="tab-btn" onclick="switchTeacherTab('tab-results', this)">📊 Rekap Nilai & Export</button>
-        <button class="tab-btn" onclick="switchTeacherTab('tab-settings', this)">⚙️ Pengaturan Umum</button>
+        <button class="tab-btn active" onclick="switchTeacherTab('tab-questions', this)">📚 Bank Soal</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-students', this)">🧑‍🎓 Siswa</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-live-monitor', this)" style="background: var(--primary-soft); color: var(--primary);">👀 Live Monitor</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-results', this)">📊 Rekap Nilai</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-analysis', this)">📈 Analisis Soal</button>
+        <button class="tab-btn" onclick="switchTeacherTab('tab-settings', this)">⚙️ Pengaturan</button>
       </div>
 
       <!-- TAB 1: BANK SOAL & PENGATURAN MAPEL -->
@@ -329,7 +360,7 @@
           </div>
 
           <!-- KOTAK PENGATURAN TOKEN, DURASI & JADWAL MAPEL -->
-          <div class="card" style="background: #f8fafc; margin-bottom: 16px; padding: 16px;">
+          <div class="card" style="background: var(--card-alt); margin-bottom: 16px; padding: 16px;">
             <h3 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--secondary);">⚙️ Pengaturan Khusus Mata Pelajaran Ini</h3>
             <div class="grid-2" style="margin-bottom: 12px;">
               <div class="form-group" style="margin-bottom: 0;">
@@ -459,7 +490,28 @@
         </div>
       </div>
 
-      <!-- TAB 5: PENGATURAN UMUM -->
+      <!-- TAB 5: ANALISIS BUTIR SOAL OTOMATIS -->
+      <div id="tab-analysis" class="teacher-tab hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2>📈 Analisis Butir Soal Otomatis</h2>
+            <span class="badge badge-blue">Evaluasi Tingkat Kesukaran Soal</span>
+          </div>
+
+          <div class="form-group" style="max-width: 350px; margin-bottom: 18px;">
+            <label>Pilih Mata Pelajaran untuk Dianalisis:</label>
+            <select id="analysis-subject-select" onchange="renderQuestionAnalysis()">
+              <option value="">-- Pilih Mata Pelajaran --</option>
+            </select>
+          </div>
+
+          <div id="analysis-content-area">
+            <div class="alert-info">Silakan pilih mata pelajaran di atas untuk melihat rekapitulasi tingkat kesukaran dan persentase jawaban benar tiap butir soal dari seluruh siswa yang telah mengumpulkan ujian.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: PENGATURAN UMUM -->
       <div id="tab-settings" class="teacher-tab hidden">
         <div class="card">
           <div class="card-header"><h2>Pengaturan Umum Ujian (Tersinkron di Cloud)</h2></div>
@@ -468,7 +520,7 @@
             <div class="form-group"><label>Judul Ujian</label><input type="text" id="set-exam-title" /></div>
             <div class="form-group"><label>PIN Guru (Berlaku di Semua Perangkat)</label><input type="text" id="set-pin" /></div>
           </div>
-          <div style="margin: 14px 0; padding: 14px; background: #f8fafc; border-radius: 10px;">
+          <div style="margin: 14px 0; padding: 14px; background: var(--card-alt); border-radius: 10px; border: 1px solid var(--border);">
             <label style="display: flex; gap: 10px; cursor: pointer; margin-bottom: 8px;">
               <input type="checkbox" id="set-show-score" /> Izinkan siswa melihat nilai langsung setelah selesai
             </label>
@@ -520,7 +572,7 @@
       <div class="card-header"><h3 id="modal-q-title">Input Soal</h3><button class="btn btn-outline btn-sm" onclick="closeModal('modal-question-editor')">✕</button></div>
       <input type="hidden" id="edit-q-id" />
       <div class="form-group"><label>Teks Pertanyaan</label><textarea id="edit-q-text" rows="3"></textarea></div>
-      <div class="form-group" style="background:#f8fafc; padding:12px; border-radius:8px;">
+      <div class="form-group" style="background:var(--card-alt); padding:12px; border-radius:8px; border: 1px solid var(--border);">
         <label>🖼️ Gambar Soal (Opsional)</label>
         <input type="file" id="edit-q-img-file" accept="image/*" onchange="handleQuestionImageUpload(event)" />
         <div id="edit-q-img-preview-wrap" class="hidden" style="margin-top:10px;">
@@ -585,7 +637,8 @@
       };
     })();
 
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V24';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V25';
+    const THEME_STORAGE_KEY = 'CBT_THEME_MODE_V25';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -600,9 +653,31 @@
     let examState = { active: false, classLevel: '5', studentName: '', subjectId: '', subjectName: '', questions: [], currentIndex: 0, userAnswers: {}, violations: 0, timerInterval: null, secondsRemaining: 3600, studentSessionKey: '' };
 
     function initApp() {
+      initTheme();
       setupCloudListener();
       setupAntiCheatListeners();
       checkExistingSessionOnLoad();
+    }
+
+    // MANAJEMEN DARK MODE
+    function initTheme() {
+      const savedTheme = SafeStorage.get(THEME_STORAGE_KEY) || 'light';
+      setTheme(savedTheme);
+    }
+
+    function toggleDarkMode() {
+      const current = document.body.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      setTheme(next);
+      SafeStorage.set(THEME_STORAGE_KEY, next);
+    }
+
+    function setTheme(theme) {
+      document.body.setAttribute('data-theme', theme);
+      const btn = document.getElementById('theme-toggle-btn');
+      if (btn) {
+        btn.textContent = theme === 'dark' ? '☀️ Mode Terang' : '🌙 Mode Gelap';
+      }
     }
 
     function refreshUIHeaders() {
@@ -793,7 +868,7 @@
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(880, audioCtx.currentTime); // Nada tinggi peringatan
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
           gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
@@ -808,7 +883,7 @@
 
     function speakCurrentQuestion() {
       if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel(); // Hentikan suara sebelumnya seketika
+      window.speechSynthesis.cancel();
 
       const q = examState.questions[examState.currentIndex];
       let text = `Soal nomor ${examState.currentIndex + 1}. ${q.text}. `;
@@ -903,7 +978,7 @@
     }
 
     function renderExamQuestion(index) {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel(); // Otomatis hentikan suara saat ganti soal
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       examState.currentIndex = index;
       const q = examState.questions[index];
       document.getElementById('q-current-num').textContent = index + 1;
@@ -1007,6 +1082,7 @@
 
         if (isCorrect) correctCount++;
 
+        // Simpan juga referensi original text pilihan jawaban untuk keperluan analisis butir soal
         detailedAnswers.push({
           questionNumber: idx + 1,
           questionText: q.text,
@@ -1077,7 +1153,7 @@
       document.getElementById('exam-violation-badge').textContent = `Pelanggaran: ${examState.violations}`;
       document.getElementById('cheat-count-display').textContent = examState.violations;
       document.getElementById('cheat-overlay').style.display = 'flex';
-      playAlarmSound(); // Bunyikan alarm suara peringatan
+      playAlarmSound();
       saveSessionLocal();
 
       db.ref(`live_monitoring/kelas_${examState.classLevel}/${examState.studentSessionKey}`).update({
@@ -1156,8 +1232,21 @@
 
       const adminSubj = document.getElementById('admin-subject-select');
       adminSubj.innerHTML = '';
+      const analysisSubj = document.getElementById('analysis-subject-select');
+      analysisSubj.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
+
       if (cData.subjects) {
-        cData.subjects.forEach(s => { const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.name; adminSubj.appendChild(opt); });
+        cData.subjects.forEach(s => { 
+          const opt = document.createElement('option'); 
+          opt.value = s.id; 
+          opt.textContent = s.name; 
+          adminSubj.appendChild(opt); 
+
+          const optAn = document.createElement('option');
+          optAn.value = s.name;
+          optAn.textContent = s.name;
+          analysisSubj.appendChild(optAn);
+        });
       }
 
       const filterSubj = document.getElementById('admin-results-filter-subject');
@@ -1212,7 +1301,7 @@
       subj.endTime = document.getElementById('sched-end-input').value;
       
       saveCloudData();
-      alert(`Pengaturan untuk mapel "${subj.name}" (Token: ${subj.token}, Durasi: ${subj.duration} Menit) berhasil disimpan!`);
+      alert(`Pengaturan untuk mapel "${subj.name}" berhasil disimpan!`);
     }
 
     function clearSubjectSchedule() {
@@ -1222,7 +1311,7 @@
       const subj = cData.subjects.find(s => s.id === subjId);
       if (!subj) return;
 
-      if (confirm(`Yakin ingin menghapus jadwal untuk mapel "${subj.name}"? Mapel akan bisa diakses bebas kapan saja.`)) {
+      if (confirm(`Yakin ingin menghapus jadwal untuk mapel "${subj.name}"?`)) {
         subj.startTime = '';
         subj.endTime = '';
         document.getElementById('sched-start-input').value = '';
@@ -1303,6 +1392,7 @@
       db.ref('rekap_nilai/kelas_' + classLevel).on('value', (snapshot) => {
         latestFirebaseResults = snapshot.val() || {};
         renderTeacherResultsTable();
+        renderQuestionAnalysis();
       });
     }
 
@@ -1346,6 +1436,99 @@
       } else {
         tbody.innerHTML = html;
       }
+    }
+
+    // ANALISIS BUTIR SOAL OTOMATIS
+    function renderQuestionAnalysis() {
+      const subjectName = document.getElementById('analysis-subject-select').value;
+      const container = document.getElementById('analysis-content-area');
+
+      if (!subjectName) {
+        container.innerHTML = '<div class="alert-info">Silakan pilih mata pelajaran di atas untuk melihat analisis butir soal.</div>';
+        return;
+      }
+
+      // Kumpulkan semua hasil siswa pada mapel ini
+      let mapelResults = [];
+      Object.keys(latestFirebaseResults).forEach(key => {
+        const r = latestFirebaseResults[key];
+        if (r.subjectName === subjectName && r.details) {
+          mapelResults.push(r);
+        }
+      });
+
+      if (mapelResults.length === 0) {
+        container.innerHTML = `<div class="alert-info">Belum ada siswa yang mengumpulkan ujian untuk mapel "${subjectName}". Analisis akan tampil otomatis setelah ada data ujian masuk.</div>`;
+        return;
+      }
+
+      // Hitung statistik per nomor soal berdasarkan detail jawaban siswa
+      let questionStats = {};
+      mapelResults.forEach(res => {
+        res.details.forEach(item => {
+          const qNum = item.questionNumber;
+          if (!questionStats[qNum]) {
+            questionStats[qNum] = {
+              questionText: item.questionText,
+              correctCount: 0,
+              incorrectCount: 0,
+              totalAttempt: 0
+            };
+          }
+          questionStats[qNum].totalAttempt++;
+          if (item.isCorrect) {
+            questionStats[qNum].correctCount++;
+          } else {
+            questionStats[qNum].incorrectCount++;
+          }
+        });
+      });
+
+      let html = `
+        <p style="margin-bottom: 14px; font-size: 0.9rem; color: var(--muted);">Berdasarkan data dari <strong>${mapelResults.length} siswa</strong> yang telah mengumpulkan ujian.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Pertanyaan Soal</th>
+                <th>Benar</th>
+                <th>Salah</th>
+                <th>Ketuntasan (%)</th>
+                <th>Klasifikasi Kesukaran</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      Object.keys(questionStats).sort((a,b) => a - b).forEach(qNum => {
+        const stat = questionStats[qNum];
+        const pct = Math.round((stat.correctCount / stat.totalAttempt) * 100);
+        
+        let badgeClass = 'badge-green';
+        let difficulty = 'Mudah';
+        if (pct < 40) {
+          badgeClass = 'badge-red';
+          difficulty = 'Sukar';
+        } else if (pct < 75) {
+          badgeClass = 'badge-amber';
+          difficulty = 'Sedang';
+        }
+
+        html += `
+          <tr>
+            <td><strong>#${qNum}</strong></td>
+            <td>${escapeHTML(stat.questionText)}</td>
+            <td><span class="badge badge-green">${stat.correctCount} siswa</span></td>
+            <td><span class="badge badge-red">${stat.incorrectCount} siswa</span></td>
+            <td><strong>${pct}%</strong></td>
+            <td><span class="badge ${badgeClass}">${difficulty} (${pct}%)</span></td>
+          </tr>
+        `;
+      });
+
+      html += `</tbody></table></div>`;
+      container.innerHTML = html;
     }
 
     function deleteStudentResult(resultKey) {
@@ -1404,9 +1587,8 @@
 
       const marginLeft = 15;
       const marginRight = 15;
-      const contentWidth = 210 - (marginLeft + marginRight); // 180 mm
+      const contentWidth = 210 - (marginLeft + marginRight);
 
-      // Header Kop Surat
       doc.setFont("helvetica", "bold");
       doc.setFontSize(14);
       doc.text(appSettings.schoolName, marginLeft, 15);
@@ -1435,7 +1617,6 @@
         
         const splitQuestion = doc.splitTextToSize(item.questionText, contentWidth);
         
-        // Bungkus teks jawaban siswa dan kunci jawaban secara independen (Lebar penuh 180mm agar leluasa)
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
         const studentAnsLines = doc.splitTextToSize(`Jawaban Siswa: ${item.studentAnswer}`, contentWidth);
@@ -1447,7 +1628,6 @@
           return acc + (splitOpt.length * 5);
         }, 0);
 
-        // Susun vertikal 3 bagian terpisah: Jawaban Siswa, Kunci Jawaban, dan Status (Benar/Salah)
         const totalAnswerBlockHeight = (studentAnsLines.length * 5) + (correctAnsLines.length * 5) + 10;
         const totalBlockHeight = 12 + (splitQuestion.length * 5) + optionsBlockHeight + totalAnswerBlockHeight + 8;
 
@@ -1465,7 +1645,6 @@
         doc.text(splitQuestion, marginLeft, yPos);
         yPos += (splitQuestion.length * 5) + 3;
 
-        // Opsi Jawaban
         item.options.forEach((opt, oIdx) => {
           const letter = ['A', 'B', 'C', 'D'][oIdx];
           const optText = `   ${letter}. ${opt}`;
@@ -1476,7 +1655,6 @@
 
         yPos += 3;
         
-        // CETAK SECARA VERTICAL TERPISAH: Baris 1 (Jawaban Siswa), Baris 2 (Kunci Jawaban), Baris 3 (Status)
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
         doc.text(studentAnsLines, marginLeft, yPos);
