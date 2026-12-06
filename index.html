@@ -491,7 +491,7 @@
   <div class="modal-backdrop" id="modal-teacher-login">
     <div class="modal-box" style="max-width: 380px;">
       <h3>🔐 Masuk Mode Guru</h3>
-      <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;" id="teacher-login-hint">Masukkan PIN Guru (Default: <strong>123456</strong>)</p>
+      <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">Masukkan PIN Guru untuk masuk ke panel pengawas.</p>
       <div class="form-group"><input type="password" id="teacher-pin-input" placeholder="PIN Guru..." /></div>
       <div style="display: flex; justify-content: flex-end; gap: 8px;">
         <button class="btn btn-outline" onclick="closeModal('modal-teacher-login')">Batal</button>
@@ -585,7 +585,7 @@
       };
     })();
 
-    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V22';
+    const SESSION_STORAGE_KEY = 'CBT_ACTIVE_STUDENT_SESSION_V23';
 
     const defaultSettings = {
       schoolName: 'SDN 3 Sangia Wambulu',
@@ -1102,7 +1102,6 @@
     // MODE GURU
     function openTeacherLoginModal() { 
       document.getElementById('teacher-pin-input').value = ''; 
-      document.getElementById('teacher-login-hint').innerHTML = `Masukkan PIN Guru yang berlaku: <strong>${appSettings.pin}</strong>`;
       openModal('modal-teacher-login'); 
     }
     function verifyTeacherLogin() {
