@@ -572,7 +572,7 @@
     Dibuat dan Dikembangkan oleh <strong>Irwan, S.Pd.</strong> &bull; Aplikasi Ujian CBT Sekolah
   </footer>
 
-  <!-- MODAL LOGIN GURU (INPUT MANUAL USERNAME & PASSWORD) -->
+  <!-- MODAL LOGIN GURU -->
   <div class="modal-backdrop" id="modal-teacher-login">
     <div class="modal-box" style="max-width: 400px;">
       <h3>🔐 Masuk Mode Guru / Pengawas</h3>
@@ -605,7 +605,7 @@
     </div>
   </div>
 
-  <!-- MODAL TAMBAH GURU BARU (KHUSUS SUPER ADMIN) -->
+  <!-- MODAL TAMBAH GURU BARU -->
   <div class="modal-backdrop" id="modal-add-teacher">
     <div class="modal-box" style="max-width: 380px;">
       <h3>➕ Tambah Akun Guru Baru</h3>
@@ -620,7 +620,7 @@
     </div>
   </div>
 
-  <!-- MODAL RESET PASSWORD GURU OLEH ADMIN -->
+  <!-- MODAL RESET PASSWORD GURU -->
   <div class="modal-backdrop" id="modal-reset-teacher-pin">
     <div class="modal-box" style="max-width: 380px;">
       <h3>🔄 Reset Password Guru</h3>
@@ -648,7 +648,7 @@
     </div>
   </div>
 
-  <!-- MODAL SOAL (EDIT / TAMBAH) -->
+  <!-- MODAL SOAL -->
   <div class="modal-backdrop" id="modal-question-editor">
     <div class="modal-box">
       <div class="card-header"><h3 id="modal-q-title">Input Soal</h3><button class="btn btn-outline btn-sm" onclick="closeModal('modal-question-editor')">✕</button></div>
@@ -694,7 +694,7 @@
 
   <script>
     // =========================================================================
-    // KONFIGURASI FIREBASE ANDA
+    // KONFIGURASI FIREBASE
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyAkYBeaF9Z647XQ2d2FvDnG8OkS4xe6QE4",
@@ -732,8 +732,10 @@
     function initApp() {
       initTheme();
       setupGlobalListeners();
+      setupAntiCheatListeners();
       checkExistingSessionOnLoad();
       checkAutoLoginTeacher();
+      loadGlobalSettingsHeader();
     }
 
     // MANAJEMEN DARK MODE
@@ -769,6 +771,17 @@
         if (currentTeacherSession && teachersAccounts[currentTeacherSession.username]) {
           currentTeacherSession.role = teachersAccounts[currentTeacherSession.username].role;
           updateSuperAdminUI();
+        }
+      });
+    }
+
+    function loadGlobalSettingsHeader() {
+      // Muat pengaturan default dari guru pertama atau default sekolah
+      db.ref('teachers_data/irwan/settings').on('value', snapshot => {
+        const s = snapshot.val();
+        if (s) {
+          if (s.schoolName) document.getElementById('header-school-name').textContent = s.schoolName;
+          if (s.examTitle) document.getElementById('header-exam-title').textContent = s.examTitle;
         }
       });
     }
@@ -813,8 +826,13 @@
         return;
       }
 
-      db.ref(`teachers_data/${teacherUsername}/classesData/${classLevel}`).once('value', snapshot => {
-        const cData = snapshot.val() || { students: [], subjects: [] };
+      db.ref(`teachers_data/${teacherUsername}`).once('value', snapshot => {
+        const tData = snapshot.val() || {};
+        if (tData.settings) {
+          if (tData.settings.schoolName) document.getElementById('header-school-name').textContent = tData.settings.schoolName;
+          if (tData.settings.examTitle) document.getElementById('header-exam-title').textContent = tData.settings.examTitle;
+        }
+        const cData = (tData.classesData && tData.classesData[classLevel]) ? tData.classesData[classLevel] : { students: [], subjects: [] };
         
         const studentSel = document.getElementById('login-student-select');
         studentSel.innerHTML = '<option value="">-- Pilih Nama Anda --</option>';
@@ -923,9 +941,10 @@
 
       if (!teacherUsername || !studentName || !subjectId) return alert('Pilih guru pengampu, nama, dan mata pelajaran!');
 
-      db.ref(`teachers_data/${teacherUsername}/classesData/${classLevel}`).once('value', snapshot => {
-        const cData = snapshot.val();
-        if (!cData || !cData.subjects) return alert('Data soal guru tidak ditemukan.');
+      db.ref(`teachers_data/${teacherUsername}`).once('value', snapshot => {
+        const tData = snapshot.val();
+        if (!tData || !tData.classesData || !tData.classesData[classLevel]) return alert('Data soal guru tidak ditemukan.');
+        const cData = tData.classesData[classLevel];
         const subjectObj = cData.subjects.find(s => s.id === subjectId);
         if (!subjectObj || !subjectObj.questions || subjectObj.questions.length === 0) return alert('Belum ada soal pada mapel ini.');
 
@@ -951,6 +970,9 @@
         });
 
         const examDurationMinutes = subjectObj.duration ? parseInt(subjectObj.duration, 10) : 60;
+        
+        // Simpan global settings anti-cheat ke examState
+        teacherCloudData.settings = tData.settings || { antiCheatEnabled: true, showScoreToStudent: false };
 
         examState = {
           active: true, teacherUsername, classLevel, studentName, subjectId: subjectObj.id, subjectName: subjectObj.name,
@@ -1126,13 +1148,21 @@
       switchView('view-student-login'); 
     }
 
-    // ANTI-CHEAT & SESSION RECOVERY
+    // =========================================================================
+    // PERBAIKAN FITUR 1: ANTI-CHEAT / LIVE MONITORING ALARM
+    // =========================================================================
     function setupAntiCheatListeners() {
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden && examState.active && teacherCloudData.settings.antiCheatEnabled) { triggerCheatLock(); }
+        if (document.hidden && examState.active) {
+          const antiCheatOn = teacherCloudData.settings && teacherCloudData.settings.antiCheatEnabled !== false;
+          if (antiCheatOn) triggerCheatLock();
+        }
       });
       window.addEventListener('blur', () => {
-        if (examState.active && teacherCloudData.settings.antiCheatEnabled) { triggerCheatLock(); }
+        if (examState.active) {
+          const antiCheatOn = teacherCloudData.settings && teacherCloudData.settings.antiCheatEnabled !== false;
+          if (antiCheatOn) triggerCheatLock();
+        }
       });
     }
 
@@ -1254,7 +1284,7 @@
     }
 
     // =========================================================================
-    // MANAJEMEN MODE GURU & MULTI-USER
+    // MANAJEMEN MODE GURU
     // =========================================================================
     function openTeacherLoginModal() {
       document.getElementById('login-teacher-username-input').value = '';
@@ -1379,7 +1409,11 @@
       document.getElementById('set-school-name').value = teacherCloudData.settings.schoolName || '';
       document.getElementById('set-exam-title').value = teacherCloudData.settings.examTitle || '';
       document.getElementById('set-show-score').checked = !!teacherCloudData.settings.showScoreToStudent;
-      document.getElementById('set-anticheat').checked = !!teacherCloudData.settings.antiCheatEnabled;
+      document.getElementById('set-anticheat').checked = teacherCloudData.settings.antiCheatEnabled !== false;
+
+      // Update header instan
+      if (teacherCloudData.settings.schoolName) document.getElementById('header-school-name').textContent = teacherCloudData.settings.schoolName;
+      if (teacherCloudData.settings.examTitle) document.getElementById('header-exam-title').textContent = teacherCloudData.settings.examTitle;
     }
 
     function onAdminClassChange() {
@@ -1570,7 +1604,9 @@
       doc.save(`Jawaban_${r.studentName}.pdf`);
     }
 
-    // ANALISIS BUTIR SOAL
+    // =========================================================================
+    // PERBAIKAN FITUR 2: ANALISIS BUTIR SOAL OTOMATIS (TABEL RAPI & INFOGRAFIS)
+    // =========================================================================
     function renderQuestionAnalysis() {
       const subjectName = document.getElementById('analysis-subject-select').value;
       const container = document.getElementById('analysis-content-area');
@@ -1596,7 +1632,7 @@
         });
       });
 
-      let html = `<div class="table-wrap"><thead><tr><th>No</th><th>Soal</th><th>Benar</th><th>Ketuntasan</th><th>Klasifikasi</th></tr></thead><tbody>`;
+      let html = `<div class="table-wrap"><table><thead><tr><th>No</th><th>Soal</th><th>Benar</th><th>Ketuntasan</th><th>Klasifikasi</th></tr></thead><tbody>`;
       Object.keys(stats).sort((a,b)=>a-b).forEach(qNum => {
         const s = stats[qNum];
         const pct = Math.round((s.correct / s.total) * 100);
@@ -1837,13 +1873,23 @@
       renderStudentList();
     }
 
+    // =========================================================================
+    // PERBAIKAN FITUR 3: PENGATURAN UMUM & HEADER INSTAN
+    // =========================================================================
     function saveSettings() {
-      teacherCloudData.settings.schoolName = document.getElementById('set-school-name').value.trim() || 'SDN 3 Sangia Wambulu';
-      teacherCloudData.settings.examTitle = document.getElementById('set-exam-title').value.trim() || 'Sumatif Akhir Semester';
-      teacherCloudData.settings.showScoreToStudent = document.getElementById('set-show-score').checked;
-      teacherCloudData.settings.antiCheatEnabled = document.getElementById('set-anticheat').checked;
+      const schoolName = document.getElementById('set-school-name').value.trim() || 'SDN 3 Sangia Wambulu';
+      const examTitle = document.getElementById('set-exam-title').value.trim() || 'Sumatif Akhir Semester';
+      const showScoreToStudent = document.getElementById('set-show-score').checked;
+      const antiCheatEnabled = document.getElementById('set-anticheat').checked;
+
+      teacherCloudData.settings = { schoolName, examTitle, showScoreToStudent, antiCheatEnabled };
+      
+      // Update header secara instan di layar
+      document.getElementById('header-school-name').textContent = schoolName;
+      document.getElementById('header-exam-title').textContent = examTitle;
+
       saveTeacherCloudData();
-      alert('Pengaturan berhasil disimpan!');
+      alert('Pengaturan berhasil disimpan dan langsung diterapkan!');
     }
 
     function switchTeacherTab(tabId, btnEl) {
